@@ -1,0 +1,115 @@
+const practiceForm = document.querySelector('#practice-form');
+const practiceResult = document.querySelector('#practice-result');
+function showPracticeFeedback(symbol, title, text) {
+  document.querySelector('#practice-result-symbol').textContent = symbol;
+  document.querySelector('#practice-result-title').textContent = title;
+  document.querySelector('#practice-result-text').textContent = text;
+  practiceResult.classList.remove('is-empty');
+}
+const check = document.querySelector('#practice-check');
+const previous = document.querySelector('#case-previous');
+const next = document.querySelector('#case-next');
+const slides = [...document.querySelectorAll('.practice-slide')];
+let currentCase = 0;
+let caseOneComplete = false;
+function updateCarousel(moveFocus = false) {
+  slides.forEach((slide, index) => {
+    const active = index === currentCase;
+    slide.classList.toggle('is-active', active);
+    slide.setAttribute('aria-hidden', String(!active));
+    slide.inert = !active;
+  });
+  document.querySelector('#practice-progress').textContent = `מקרה ${currentCase + 1} מתוך ${slides.length}`;
+  document.querySelectorAll('.case-dots li').forEach((dot, index) => {
+    if (index === currentCase) dot.setAttribute('aria-current', 'step');
+    else dot.removeAttribute('aria-current');
+  });
+  previous.disabled = currentCase === 0;
+  previous.classList.toggle('is-concealed', currentCase === 0);
+  check.classList.toggle('is-concealed', currentCase !== 0 || caseOneComplete);
+  next.classList.toggle('is-concealed', currentCase === 0 && !caseOneComplete);
+  next.disabled = currentCase === 0 && !caseOneComplete;
+  next.textContent = currentCase === slides.length - 1 ? 'לסיום ←' : 'המשך ←';
+  document.querySelector('#case-navigation-note').textContent = currentCase === 0 ? (caseOneComplete ? 'התשובה מתאימה. אפשר להמשיך.' : 'בחרו תשובה ולחצו על בדיקה.') : 'תצוגה בלבד — תוכן המקרה טרם הושלם.';
+  if (moveFocus) slides[currentCase].querySelector('h3').focus({ preventScroll: true });
+}
+practiceForm.addEventListener('change', () => {
+  caseOneComplete = false;
+  practiceResult.classList.add('is-empty');
+  check.disabled = false;
+  updateCarousel();
+});
+practiceForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const selected = practiceForm.querySelector('input[name="activity"]:checked');
+  if (!selected) return;
+  caseOneComplete = selected.value === 'photo';
+  if (caseOneComplete) {
+    showPracticeFeedback('✓', 'הבחירה מתאימה', 'פעילות משותפת, שקטה ובישיבה מאפשרת גם להפסיק כשמגיע התור.');
+  } else {
+    showPracticeFeedback('×', 'הבחירה אינה מתאימה למצב', 'חשבו על פעילות משותפת שמתאימה לישיבה ולא מפריעה לסביבה. אפשר לנסות שוב.');
+  }
+  updateCarousel();
+  if (caseOneComplete) next.focus({ preventScroll: true });
+});
+previous.addEventListener('click', () => { if (currentCase > 0) { currentCase--; updateCarousel(true); } });
+next.addEventListener('click', () => {
+  if (currentCase === 0 && !caseOneComplete) return;
+  if (currentCase < slides.length - 1) { currentCase++; updateCarousel(true); }
+  else document.querySelector('#feedback-title').focus();
+});
+
+const navigation = document.querySelector('#main-navigation');
+const menuToggle = document.querySelector('.navbar-toggler');
+const navLinks = [...navigation.querySelectorAll('a')];
+function closeMenu() {
+  bootstrap.Offcanvas.getOrCreateInstance(navigation).hide();
+}
+navLinks.forEach((link) => {
+  link.addEventListener('click', () => {
+    if (innerWidth >= 992 || !navigation.classList.contains('show')) return;
+    navigation.addEventListener('hidden.bs.offcanvas', () => {
+      const target = document.querySelector(link.hash);
+      target.setAttribute('tabindex', '-1');
+      target.focus();
+    }, { once: true });
+    closeMenu();
+  });
+});
+navigation.addEventListener('show.bs.offcanvas', () => menuToggle.setAttribute('aria-expanded', 'true'));
+navigation.addEventListener('hidden.bs.offcanvas', () => menuToggle.setAttribute('aria-expanded', 'false'));
+// Track the section at the reading line, including the stop section under onboarding.
+let scrollUpdatePending = false;
+function updateActiveNavigation() {
+  const readingLine = document.querySelector('.site-header').offsetHeight + 48;
+  const sections = [...document.querySelectorAll('main > section')].filter(section => !section.hidden);
+  let current = sections[0].id;
+  sections.forEach(section => { if (section.getBoundingClientRect().top <= readingLine) current = section.id; });
+  if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2) current = 'feedback';
+  if (current === 'learning') current = 'onboarding';
+  navLinks.forEach(link => {
+    if (link.hash === '#' + current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+  scrollUpdatePending = false;
+}
+window.addEventListener('scroll', () => {
+  if (!scrollUpdatePending) { scrollUpdatePending = true; requestAnimationFrame(updateActiveNavigation); }
+}, { passive: true });
+window.addEventListener('resize', updateActiveNavigation);
+preferencesForm.addEventListener('change', updateActiveNavigation);
+updateActiveNavigation();
+
+const feedbackForm = document.querySelector('#feedback-form');
+const feedbackResult = document.querySelector('#feedback-result');
+feedbackForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const usefulness = feedbackForm.querySelector('#usefulness').value;
+  const intent = feedbackForm.querySelector('input[name="will-try"]:checked');
+  if (!usefulness || !intent) {
+    feedbackResult.textContent = 'נא למלא את שתי שאלות החובה לפני הסיום.';
+  } else {
+    feedbackResult.textContent = 'תודה על המשוב! זו גרסת הדגמה, ולכן התשובות אינן נשמרות.';
+  }
+  feedbackResult.focus();
+});
