@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="רגע ביחד – יחידת למידה קצרה למלווים במרפאות החוץ לבחירת פעילות מתאימה בזמן המתנה.">
+  <meta name="theme-color" content="#f8f7f2">
+  <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">דילוג לתוכן המרכזי</a>
+  <header class="site-header border-bottom">
+    <nav class="navbar navbar-expand-lg container py-3" aria-label="ניווט ראשי">
+      <a class="navbar-brand fw-bold" href="#home">רגע <span class="brand-accent">ביחד</span></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="פתיחת תפריט ניווט">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="main-navigation">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#about">איך זה עובד?</a></li>
+          <li class="nav-item"><a class="nav-link" href="#onboarding">התאמה אישית</a></li>
+          <li class="nav-item"><a class="nav-link" href="#learning">כללי זהב</a></li>
+          <li class="nav-item"><a class="nav-link" href="#practice">תרגול</a></li>
+          <li class="nav-item"><a class="nav-link" href="#feedback">משוב</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="home" class="hero section-spacing" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <p class="eyebrow">כמה דקות של חיבור בזמן ההמתנה</p>
+            <h1 id="hero-title" class="display-5 fw-bold mb-3">לפעמים רגע קטן <span class="brand-accent">עושה הבדל גדול.</span></h1>
+            <p class="lead mb-4">ממתינים יחד לתור? בואו נגלה איך לבחור פעילות קצרה, שקטה ומתאימה לרצון של מי שממתין איתכם.</p>
+            <a class="btn btn-primary btn-lg" href="#onboarding">בואו נתחיל</a>
+            <p class="small text-muted mt-3 mb-0">יחידת למידה קצרה · כ־5 דקות</p>
+          </div>
+          <div class="col-lg-5">
+            <div class="hero-illustration" aria-hidden="true"><span>♡</span><p>רגע של ביחד</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section-spacing" aria-labelledby="about-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">לפני שמתחילים</p><h2 id="about-title">איך זה עובד?</h2><p>שואלים, לומדים, בוחרים ומתרגלים – הכול בכמה דקות.</p></div>
+        <div class="row g-3">
+          <div class="col-md-4"><article class="info-card h-100"><span class="step-number">01</span><h3>מכירים את הרגע</h3><p>עונים על שאלות קצרות על הרצון וההעדפות בזמן ההמתנה.</p></article></div>
+          <div class="col-md-4"><article class="info-card h-100"><span class="step-number">02</span><h3>בוחרים נכון</h3><p>לומדים שלושה עקרונות שיעזרו להתאים פעילות לסביבה ולמשתתפים.</p></article></div>
+          <div class="col-md-4"><article class="info-card h-100"><span class="step-number">03</span><h3>מתנסים</h3><p>בוחרים פעילות מתוך אפשרויות ומקבלים משוב קצר.</p></article></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="onboarding" class="section-spacing section-muted" aria-labelledby="onboarding-title">
+      <div class="container narrow-content">
+        <div class="section-heading"><p class="eyebrow">התאמה אישית</p><h2 id="onboarding-title">מה מתאים לכם עכשיו?</h2><p>כדאי קודם לשאול את מי שממתין איתכם מה הוא או היא מעדיפים.</p></div>
+        <form id="preferences-form" novalidate>
+          <fieldset class="question-card">
+            <legend class="h5">מה מתאים כרגע למי שממתין איתכם?</legend>
+            <div class="form-check"><input class="form-check-input" type="radio" name="preference" id="together" value="together" required><label class="form-check-label" for="together">נשמח לעשות משהו יחד</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="preference" id="quiet" value="quiet"><label class="form-check-label" for="quiet">מעדיפים שקט ומנוחה</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="preference" id="unsure" value="unsure"><label class="form-check-label" for="unsure">עוד לא שאלתי</label></div>
+          </fieldset>
+          <button class="btn btn-primary mt-3" type="submit">הצגת הצעה ראשונית</button>
+          <p id="preferences-error" class="form-message error-message" role="alert" hidden>יש לבחור תשובה כדי להמשיך.</p>
+        </form>
+        <div id="recommendation" class="result-card mt-4" role="status" aria-live="polite" tabindex="-1" hidden>
+          <h3 class="h5">ההצעה שלנו</h3>
+          <p id="recommendation-text" class="mb-0"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="learning" class="section-spacing" aria-labelledby="learning-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">לומדים ביחד</p><h2 id="learning-title">שלושה כללים שיעזרו לבחור</h2></div>
+        <div class="row g-3">
+          <div class="col-md-4"><article class="info-card h-100"><span class="rule-icon" aria-hidden="true">?</span><h3>קודם שואלים</h3><p>מבררים מה המטופל רוצה כרגע, ולא מניחים שפעילות תמיד תהיה מתאימה.</p></article></div>
+          <div class="col-md-4"><article class="info-card h-100"><span class="rule-icon" aria-hidden="true">✓</span><h3>מתאימים למקום</h3><p>בוחרים פעילות קצרה, שקטה, בישיבה ובלי להפריע לממתינים אחרים.</p></article></div>
+          <div class="col-md-4"><article class="info-card h-100"><span class="rule-icon" aria-hidden="true">Ⅱ</span><h3>אפשר לעצור</h3><p>מפסיקים בנוחות כשמגיע התור או כשהמשתתף מבקש להפסיק.</p></article></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="practice" class="section-spacing section-muted" aria-labelledby="practice-title">
+      <div class="container narrow-content">
+        <div class="section-heading"><p class="eyebrow">תרגול קצר</p><h2 id="practice-title">מה הייתם בוחרים?</h2><p>התנסות ראשונית: בחרו את ההצעה המתאימה ביותר.</p></div>
+        <form id="practice-form" class="question-card" novalidate>
+          <fieldset>
+            <legend class="h5">אתם ממתינים יחד. המטופל מעוניין בפעילות משותפת אך מעדיף להישאר בישיבה. מה תציעו?</legend>
+            <div class="form-check"><input class="form-check-input" type="radio" name="activity" id="activity-walk" value="walk"><label class="form-check-label" for="activity-walk">לצאת להליכה במסדרון</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="activity" id="activity-photo" value="photo"><label class="form-check-label" for="activity-photo">להתבונן יחד בתמונה ולשתף זיכרון</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="activity" id="activity-video" value="video"><label class="form-check-label" for="activity-video">להשמיע סרטון בקול רם</label></div>
+          </fieldset>
+          <button class="btn btn-primary mt-3" type="submit">בדיקת תשובה</button>
+          <p id="practice-result" class="form-message" role="status" aria-live="polite" tabindex="-1"></p>
+        </form>
+        <p class="small text-muted mt-3">בהמשך נוסיף עוד שני תרחישים, סוג שאלה נוסף ומשוב על תשובה חלקית, לפי דרישות המטלה.</p>
+      </div>
+    </section>
+
+    <section id="feedback" class="section-spacing" aria-labelledby="feedback-title">
+      <div class="container narrow-content">
+        <div class="section-heading"><p class="eyebrow">מסיימים ברגע קטן</p><h2 id="feedback-title">נשמח לשמוע מכם</h2></div>
+        <form id="feedback-form" class="question-card" novalidate>
+          <div class="mb-3"><label class="form-label fw-semibold" for="usefulness">עד כמה ההדרכה הייתה שימושית?</label><select class="form-select" id="usefulness" name="usefulness" required><option value="">בחרו תשובה</option><option value="very">מאוד</option><option value="somewhat">במידה מסוימת</option><option value="not">לא כל כך</option></select></div>
+          <fieldset class="mb-3"><legend class="h6">האם תנסו להציע פעילות למי שממתין איתכם?</legend><div class="form-check"><input class="form-check-input" type="radio" name="will-try" id="will-try-yes" value="yes" required><label class="form-check-label" for="will-try-yes">כן</label></div><div class="form-check"><input class="form-check-input" type="radio" name="will-try" id="will-try-maybe" value="maybe"><label class="form-check-label" for="will-try-maybe">אולי</label></div><div class="form-check"><input class="form-check-input" type="radio" name="will-try" id="will-try-no" value="no"><label class="form-check-label" for="will-try-no">לא</label></div></fieldset>
+          <div class="mb-3"><label class="form-label" for="comments">רוצים להוסיף משהו? (לא חובה)</label><textarea class="form-control" id="comments" name="comments" rows="3" maxlength="300"></textarea></div>
+          <button class="btn btn-primary" type="submit">סיום</button>
+          <p id="feedback-result" class="form-message" role="status" aria-live="polite" tabindex="-1"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer py-4">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+      <span class="fw-bold">רגע ביחד</span>
+      <span class="small">פרויקט לימודי · קורס תכנות 3</span>
+      <a class="small" href="#home">חזרה לראש העמוד</a>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
