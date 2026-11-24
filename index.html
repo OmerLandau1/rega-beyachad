@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="רגע ביחד – יחידת למידה קצרה למלווים במרפאות החוץ לבחירת פעילות מתאימה בזמן המתנה.">
-  <meta name="theme-color" content="#FFFEF8">
+  <meta name="description" content="רגע ביחד - יחידת למידה קצרה למלווים במרפאות החוץ לבחירת פעילות מתאימה בזמן המתנה.">
+  <meta name="theme-color" content="#FCFAF3">
   <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
   <link rel="icon" type="image/png" href="assets/illustrations/transparent/activity-plant.png">
   <link href="css/bootstrap.rtl.min.css" rel="stylesheet">
@@ -36,10 +36,9 @@
           <li class="nav-item"><a class="nav-link" href="#home" data-copy="site.navigation.home">פתיחה</a></li>
           <li class="nav-item"><a class="nav-link" href="#onboarding" data-copy="site.navigation.match">התאמה אישית</a></li>
           <li class="nav-item"><a class="nav-link" href="#invitation" data-copy="invitation.navigation"></a></li>
-          <li class="nav-item"><a class="nav-link" href="#faq" data-copy="faq.heading">מה עוד כדאי לדעת?</a></li>
+          <li class="nav-item"><a class="nav-link" href="#faq" data-copy="faq.navigation">מצבים מיוחדים</a></li>
           <li class="nav-item"><a class="nav-link" href="#practice" data-copy="site.navigation.practice">מתרגלים</a></li>
           <li class="nav-item"><a class="nav-link" href="#summary" data-copy="site.navigation.summary">סיכום</a></li>
-          <li class="nav-item"><a class="nav-link" href="#feedback" data-copy="site.navigation.feedback">משוב</a></li>
         </ul>
         </div>
       </div>
@@ -53,7 +52,7 @@
       <div class="container hero-layout">
         <div class="hero-content">
           <div class="hero-copy">
-            <p class="hero-duration" aria-label="יחידת למידה קצרה, כ־5 דקות">יחידת למידה קצרה · כ־5 דקות</p>
+            <p class="hero-duration" aria-label="יחידת למידה קצרה, כ-5 דקות">יחידת למידה קצרה · כ-5 דקות</p>
             <h1 id="hero-title" data-copy="welcome.heading"></h1>
             <p class="lead" data-copy="welcome.body"></p>
             <p class="hero-secondary" data-copy="welcome.secondary"></p>
@@ -84,138 +83,133 @@
       </div>
     </section>
 
-    <section id="onboarding" class="section-spacing" aria-labelledby="onboarding-title">
+    <section id="onboarding" class="section-spacing band band-sage" aria-labelledby="onboarding-title">
       <div class="container">
-        <div class="section-heading"><h2 id="onboarding-title" data-copy="onboarding.questions.preference.title"></h2></div>
-        <form id="match-form" novalidate>
-        <div class="preference-bubbles" role="group" aria-labelledby="onboarding-title">
-          <button class="preference-bubble" type="button" data-preference-choice="together" aria-pressed="false">
-            <span class="bubble-art"><img src="assets/illustrations/transparent/match-album.png" width="724" height="724" alt=""></span>
-            <span class="bubble-label" data-copy="onboarding.questions.preference.options.together"></span><span class="bubble-selected" aria-hidden="true">✓ נבחר</span>
-          </button>
-          <button class="preference-bubble" type="button" data-preference-choice="quiet" aria-pressed="false">
-            <span class="bubble-art"><img src="assets/illustrations/transparent/match-reading.png" width="724" height="724" alt=""></span>
-            <span class="bubble-label" data-copy="onboarding.questions.preference.options.quiet"></span><span class="bubble-selected" aria-hidden="true">✓ נבחר</span>
-          </button>
-          <button class="preference-bubble" type="button" data-preference-choice="unknown" aria-pressed="false" aria-controls="ask-first">
-            <span class="bubble-art"><img src="assets/illustrations/transparent/match-listening.png" width="512" height="512" alt=""></span>
-            <span class="bubble-label" data-copy="onboarding.questions.preference.options.unknown"></span><span class="bubble-selected" aria-hidden="true">✓ נבחר</span>
-          </button>
-        </div>
-          <div id="ask-first" class="recommendation-panel" role="region" aria-labelledby="ask-first-title" hidden>
-            <h3 id="ask-first-title" tabindex="-1" data-copy="onboarding.askFirst.title"></h3>
-            <p data-copy="onboarding.askFirst.intro"></p>
-            <ol class="ask-steps" role="list"></ol>
-            <button id="return-to-preference" class="btn btn-secondary mt-4" type="button" data-copy="onboarding.askFirst.back"></button>
+        <fieldset class="preference-picker" aria-describedby="onboarding-hint">
+          <legend class="section-heading">
+            <h2 id="onboarding-title" data-copy="onboarding.questions.preference.title"></h2>
+          </legend>
+          <p id="onboarding-hint" class="preference-hint" data-copy="onboarding.questions.preference.hint"></p>
+          <div class="preference-options">
+            <label class="preference-option">
+              <input class="preference-input" type="radio" name="preference" value="together">
+              <img src="assets/illustrations/transparent/match-album.png" width="512" height="512" alt="">
+              <span data-copy="onboarding.questions.preference.options.together"></span>
+            </label>
+            <label class="preference-option">
+              <input class="preference-input" type="radio" name="preference" value="quiet">
+              <img src="assets/illustrations/transparent/match-reading.png" width="512" height="512" alt="">
+              <span data-copy="onboarding.questions.preference.options.quiet"></span>
+            </label>
+            <label class="preference-option">
+              <input class="preference-input" type="radio" name="preference" value="unknown">
+              <img src="assets/illustrations/transparent/variant-conversation.png" width="512" height="512" alt="">
+              <span data-copy="onboarding.questions.preference.options.unknown"></span>
+            </label>
           </div>
-          <div id="match-follow-up">
-            <div id="match-questions" class="row g-3 my-3"></div>
-            <button class="btn btn-primary" type="submit" data-copy="onboarding.cta"></button>
-            <p id="match-status" class="form-message" role="status" aria-live="polite"></p>
-          </div>
-        </form>
+        </fieldset>
         <div id="recommendation" class="recommendation-panel" role="region" aria-labelledby="recommendation-title" hidden>
-          <h3 id="recommendation-title" tabindex="-1" data-copy="recommendations.heading"></h3>
-          <p data-copy="recommendations.intro"></p>
-          <p id="recommendation-note" hidden></p>
-          <div id="activity-cards" class="activity-grid"></div>
-          <p class="mt-3" data-copy="recommendations.no_match"></p>
-          <button id="reset-preference" class="btn btn-secondary" type="button" data-copy="recommendations.restart"></button>
-          <a class="btn btn-primary" href="#practice" data-copy="site.navigation.practice"></a>
+          <h3 id="recommendation-title"></h3>
+          <ul id="activity-cards" class="activity-list" role="list"></ul>
+          <p class="recommendation-note" data-copy="recommendations.stopNote"></p>
         </div>
-      </div>
-    </section>
-
-    <section id="pause" class="section-spacing" aria-labelledby="pause-title">
-      <div class="container">
-        <div class="stop-panel">
-          <img src="assets/illustrations/transparent/stop-clock.png" width="512" height="512" alt="" loading="lazy">
-          <div>
-            <p class="eyebrow" data-copy="pause.label"></p>
-            <h2 id="pause-title" data-copy="pause.heading"></h2>
-            <p data-copy="pause.body"></p>
-          </div>
-        </div>
+        <p id="match-status" class="visually-hidden" role="status" aria-live="polite"></p>
       </div>
     </section>
 
     <section id="invitation" class="section-spacing" aria-labelledby="invitation-title">
       <div class="container">
-        <div class="invitation-panel">
+        <div class="section-heading">
+          <h2 id="invitation-title" data-copy="invitation.heading"></h2>
+          <p data-copy="invitation.intro"></p>
+        </div>
+        <ul class="notes" role="list">
+          <li class="note">
+            <h3 data-copy="invitation.principles.0.title"></h3>
+            <p data-copy="invitation.principles.0.body"></p>
+          </li>
+          <li class="note">
+            <h3 data-copy="invitation.principles.1.title"></h3>
+            <p data-copy="invitation.principles.1.body"></p>
+          </li>
+          <li class="note note-quote">
+            <figure>
+              <figcaption data-copy="invitation.exampleLabel"></figcaption>
+              <blockquote data-copy="invitation.example"></blockquote>
+            </figure>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="pause" class="section-spacing band band-sage" aria-labelledby="pause-title">
+      <div class="container">
+        <div class="stop-panel">
+          <span class="stop-art"><img src="assets/illustrations/transparent/stop-clock.png" width="512" height="512" alt="" loading="lazy"></span>
           <div>
-            <div class="section-heading">
-              <h2 id="invitation-title" data-copy="invitation.heading"></h2>
-              <p data-copy="invitation.intro"></p>
-            </div>
-            <details class="faq-item">
-              <summary data-copy="invitation.exampleLabel"></summary>
-              <div class="faq-answer">
-                <blockquote class="mb-2" data-copy="invitation.example"></blockquote>
-                <p class="mb-0" data-copy="invitation.explanation"></p>
-              </div>
-            </details>
+            <p class="eyebrow" data-copy="pause.label"></p>
+            <h2 id="pause-title" data-copy="pause.heading"></h2>
+            <p class="mb-0" data-copy="pause.body"></p>
           </div>
-          <img src="assets/illustrations/transparent/invitation-notecards.png" width="512" height="512" alt="" loading="lazy">
         </div>
       </div>
     </section>
 
     <section id="faq" class="section-spacing" aria-labelledby="faq-title">
-      <div class="container faq-layout">
+      <div class="container">
         <div class="section-heading">
           <h2 id="faq-title" data-copy="faq.heading"></h2>
           <p data-copy="faq.intro"></p>
         </div>
-        <div id="faq-items"></div>
+        <div id="faq-items" class="faq-list"></div>
       </div>
     </section>
 
-    <section id="practice" class="section-spacing" aria-labelledby="practice-title">
+    <section id="practice" class="section-spacing band band-sage" aria-labelledby="practice-title">
       <div class="container">
         <div class="section-heading">
           <h2 id="practice-title" data-copy="practice.heading"></h2>
           <p id="practice-instructions" data-copy="practice.intro"></p>
         </div>
         <div id="practice-carousel" class="practice-carousel" role="group" aria-roledescription="קרוסלה" aria-labelledby="practice-title" aria-describedby="practice-instructions">
-          <p id="practice-progress" class="carousel-count practice-progress mb-2"></p>
+          <p id="practice-progress" class="practice-progress"></p>
           <div id="practice-questions"></div>
           <div class="practice-controls mt-3">
-            <button id="practice-check" class="btn btn-primary" type="button" data-copy="practice.check"></button>
-            <button id="practice-previous" class="btn btn-secondary" type="button" disabled data-copy="practice.previous"></button>
-            <button id="practice-next" class="btn btn-secondary" type="button" aria-disabled="true" data-copy="practice.next"></button>
-            <button id="practice-reset" class="btn btn-link" type="button" data-copy="practice.reset"></button>
+            <button id="practice-previous" class="btn btn-secondary practice-previous" type="button" disabled data-copy="practice.previous"></button>
+            <p id="practice-feedback" class="practice-feedback is-empty" tabindex="-1"><span class="feedback-sizer" aria-hidden="true"></span><span class="feedback-message"></span></p>
+            <button id="practice-next" class="btn btn-primary practice-next" type="button" data-copy="practice.check"></button>
           </div>
         </div>
-        <p id="practice-status" class="form-message" role="status"></p>
+        <p id="practice-status" class="visually-hidden" role="status"></p>
       </div>
     </section>
 
     <section id="summary" class="section-spacing" aria-labelledby="summary-title">
       <div class="container">
         <div class="summary-panel">
-          <img src="assets/illustrations/transparent/summary-blanket.png" width="512" height="512" alt="" loading="lazy">
+          <span class="summary-art"><img src="assets/illustrations/transparent/summary-blanket.png" width="512" height="512" alt="" loading="lazy"></span>
           <div class="summary-copy">
             <h2 id="summary-title" tabindex="-1" data-copy="summary.heading"></h2>
             <p data-copy="summary.preference"></p>
             <p data-copy="summary.activity"></p>
             <p data-copy="summary.stop"></p>
-            <p id="practice-finish-help" class="mt-3" data-copy="practice.finishHelp"></p>
-            <button id="practice-finish" class="btn btn-primary" type="button" aria-describedby="practice-finish-help" data-copy="practice.finish" disabled></button>
-            <p id="practice-completion" class="form-message" tabindex="-1" hidden></p>
+            <div class="finish-row">
+              <p id="practice-finish-help" data-copy="practice.finishHelp"></p>
+              <button id="practice-finish" class="btn btn-primary" type="button" data-copy="practice.finish" hidden></button>
+              <p id="practice-completion" class="form-message" tabindex="-1" hidden></p>
+            </div>
+            <div id="feedback" class="feedback-row" hidden>
+              <p data-copy="feedback.prompt"></p>
+              <button id="feedback-trigger" class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#feedback-modal" data-copy="ui.openFeedback"></button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section id="feedback" class="section-spacing" aria-labelledby="feedback-trigger">
-      <div class="container">
-        <button id="feedback-trigger" class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#feedback-modal" data-copy="ui.openFeedback"></button>
       </div>
     </section>
   </main>
 
   <div class="modal fade" id="feedback-modal" tabindex="-1" aria-labelledby="feedback-modal-title" aria-describedby="feedback-purpose" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable feedback-dialog">
       <div class="modal-content">
         <div class="modal-header">
           <h2 class="modal-title h4" id="feedback-modal-title" data-copy="ui.openFeedback"></h2>
@@ -225,7 +219,7 @@
           <p id="feedback-purpose"><span data-copy="feedback.privacy"></span> <span data-copy="feedback.demo"></span></p>
           <form id="feedback-form" novalidate>
             <div id="feedback-fields"></div>
-            <button class="btn btn-primary" type="submit" data-copy="feedback.submit"></button>
+            <button class="btn btn-primary btn-lg feedback-submit" type="submit" data-copy="feedback.submit"></button>
             <p id="feedback-result" class="form-message" role="status" aria-live="polite" tabindex="-1"></p>
           </form>
         </div>
