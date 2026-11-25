@@ -6,12 +6,12 @@
   <meta name="description" content="רגע ביחד - יחידת למידה קצרה למלווים במרפאות החוץ לבחירת פעילות מתאימה בזמן המתנה.">
   <meta name="theme-color" content="#FCFAF3">
   <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
-  <link rel="icon" type="image/png" href="assets/illustrations/transparent/activity-plant.png">
+  <link rel="icon" type="image/png" href="assets/logo-01-leaf.png">
   <link href="css/bootstrap.rtl.min.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
-  <link id="site-styles" rel="stylesheet" href="css/style.css?v=27">
+  <link id="site-styles" rel="stylesheet" href="css/style.css?v=31">
   <script>
     // Fresh CSS on local previews; a stable version remains cacheable in production.
     if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
@@ -24,22 +24,25 @@
 <body>
   <a class="skip-link" href="#main-content">דילוג לתוכן המרכזי</a>
   <header class="site-header">
+    <p class="header-message">רגעים קטנים יוצרים קשר גדול</p>
     <nav class="navbar navbar-expand-lg container" aria-label="ניווט ראשי">
-      <a class="navbar-brand" href="#home">רגע <span class="brand-accent">ביחד</span><span class="brand-tagline" data-copy="site.slogan">כמה דקות של חיבור בזמן ההמתנה</span></a>
+      <a class="navbar-brand" href="#home"><img src="assets/logo-01-leaf.png" width="656" height="599" alt="רגע ביחד"></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="פתיחת תפריט ניווט">
         <span class="navbar-toggler-icon" aria-hidden="true"></span><span>תפריט</span>
       </button>
       <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="main-navigation" aria-labelledby="navigation-title">
         <div class="offcanvas-header"><h2 class="h5" id="navigation-title">תפריט</h2><button class="close-control" type="button" data-bs-dismiss="offcanvas" data-bs-target="#main-navigation" aria-label="סגירת תפריט"><span aria-hidden="true">×</span><span>סגירה</span></button></div>
         <div class="offcanvas-body">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item"><a class="nav-link" href="#home" data-copy="site.navigation.home">פתיחה</a></li>
-          <li class="nav-item"><a class="nav-link" href="#onboarding" data-copy="site.navigation.match">התאמה אישית</a></li>
-          <li class="nav-item"><a class="nav-link" href="#invitation" data-copy="invitation.navigation"></a></li>
-          <li class="nav-item"><a class="nav-link" href="#faq" data-copy="faq.navigation">מצבים מיוחדים</a></li>
-          <li class="nav-item"><a class="nav-link" href="#practice" data-copy="site.navigation.practice">מתרגלים</a></li>
-          <li class="nav-item"><a class="nav-link" href="#summary" data-copy="site.navigation.summary">סיכום</a></li>
-        </ul>
+          <ul class="navbar-nav nav-group-start">
+            <li class="nav-item"><a class="nav-link" href="#home" data-copy="site.navigation.home">פתיחה</a></li>
+            <li class="nav-item"><a class="nav-link" href="#onboarding" data-copy="site.navigation.match">התאמה אישית</a></li>
+            <li class="nav-item"><a class="nav-link" href="#invitation" data-copy="invitation.navigation">איך מציעים?</a></li>
+          </ul>
+          <ul class="navbar-nav nav-group-end">
+            <li class="nav-item"><a class="nav-link" href="#faq" data-copy="faq.navigation">מצבים מיוחדים</a></li>
+            <li class="nav-item"><a class="nav-link" href="#practice" data-copy="site.navigation.practice">מתרגלים</a></li>
+            <li class="nav-item"><a class="nav-link" href="#summary" data-copy="site.navigation.summary">סיכום</a></li>
+          </ul>
         </div>
       </div>
     </nav>
