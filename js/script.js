@@ -269,7 +269,8 @@ function buildPracticeQuestion(id, question, { ui }) {
     const hint = element('p', 'small mb-2', question.hint);
     hint.id = `${id}-hint`;
     const input = element('input', 'form-control');
-    Object.assign(input, { type: 'text', id, name: id, required: true });
+    // maxLength keeps the answer within the 255 characters an LMS stores, so it is never cut silently.
+    Object.assign(input, { type: 'text', id, name: id, required: true, maxLength: 255 });
     input.setAttribute('aria-describedby', `${hint.id} practice-feedback`);
     controls = [input];
     copy.append(label, hint, input);
@@ -400,7 +401,14 @@ function setupPractice(content) {
     items[current].shown = { state, message };
     renderFeedback(items[current]);
     if (!invalid) {
-      results.set(id, { id, state, answers, answerCount: question.answer.length });
+      results.set(id, {
+        id, state, answers, answerCount: question.answer.length,
+        // Reporting details for the LMS (js/scorm.js); grading does not use them.
+        type: question.type || 'single',
+        optionKeys: Object.keys(question.options || {}),
+        correctAnswers: question.answer,
+        checkedAt: new Date()
+      });
       lockAnswer(items[current]);
     }
 
