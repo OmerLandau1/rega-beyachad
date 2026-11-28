@@ -1,8 +1,13 @@
 // LMS connection (SCORM 1.2) through the pipwerks wrapper.
 // Milestone 1: open the connection, greet the learner by name, and explain when answers will not be saved.
+// Milestone 2: report the practice answers as cmi.interactions when the learner finishes the practice.
+// Milestone 3: report the score and status, show whether they were saved, and end the session on exit.
 // Every call is guarded, so the site keeps working when it is opened outside an LMS.
 (function () {
   const scorm = window.pipwerks && window.pipwerks.SCORM;
+  const PASSING_SCORE = 60;
+  // Session time is measured from page load.
+  const sessionStart = Date.now();
 
   // Open the connection. Returns true only when a SCORM 1.2 API answered.
   function connectToLms() {
@@ -50,6 +55,9 @@
 
   const learnerName = formatLearnerName(readLmsValue('cmi.core.student_name'));
   const isReviewMode = readLmsValue('cmi.core.lesson_mode') === 'review';
+  // Read after init, so a first launch already reads "incomplete". A passed status is never lowered.
+  const initialStatus = readLmsValue('cmi.core.lesson_status');
+  let texts = null;
 
   // "שלום!" without a name, "שלום דנה כהן!" with one.
   function showLearnerGreeting(name) {
@@ -67,7 +75,8 @@
   }
 
   // Called by script.js once the content has loaded.
-  function showStatus(texts) {
+  function showStatus(lmsTexts) {
+    texts = lmsTexts || null;
     showLearnerGreeting(learnerName);
     if (texts) showLmsNotice(texts);
   }
@@ -115,8 +124,8 @@
     };
   }
 
-  // Write all practice answers once, after the existing interactions, then commit.
-  // Returns true only when every field was stored.
+  // Write all practice answers once, after the existing interactions. The caller commits.
+  // Returns true only when every field was accepted.
   let interactionsReported = false;
   function reportInteractions(results) {
     if (!isConnected || isReviewMode || interactionsReported) return false;
@@ -140,19 +149,91 @@
         if (!writeLmsValue(`${prefix}.${field}`, value)) allStored = false;
       });
     });
-    if (!scorm.save()) {
-      const errorCode = Number(scorm.debug.getCode());
-      console.warn(`SCORM commit failed. Error ${errorCode}: ${scorm.debug.getInfo(errorCode)}`);
-      allStored = false;
-    }
     return allStored;
   }
 
-  // The practice announces a finished attempt; report it once.
+  // Score 0-100, always updated to the latest attempt.
+  function reportScore(score) {
+    return [
+      writeLmsValue('cmi.core.score.min', '0'),
+      writeLmsValue('cmi.core.score.max', '100'),
+      writeLmsValue('cmi.core.score.raw', String(score))
+    ].every(Boolean);
+  }
+
+  // passed / failed by the pass mark. A learner who already passed stays passed.
+  function reportStatus(score) {
+    if (initialStatus === 'passed') return true;
+    return writeLmsValue('cmi.core.lesson_status', score >= PASSING_SCORE ? 'passed' : 'failed');
+  }
+
+  // Commit everything written so far. Logs the LMS error code when the commit fails.
+  function commitToLms() {
+    try {
+      if (scorm.save()) return true;
+      const errorCode = Number(scorm.debug.getCode());
+      console.warn(`SCORM commit failed. Error ${errorCode}: ${scorm.debug.getInfo(errorCode)}`);
+    } catch (error) {
+      console.warn('SCORM commit failed:', error);
+    }
+    return false;
+  }
+
+  // A finished practice: interactions, score and status, then one commit.
+  // Returns true only when everything was stored.
+  let attemptReported = false;
+  function reportAttempt({ score, results }) {
+    if (!isConnected || isReviewMode || attemptReported) return false;
+    attemptReported = true;
+    const interactionsStored = reportInteractions(results);
+    const scoreStored = reportScore(score);
+    const statusStored = reportStatus(score);
+    const committed = commitToLms();
+    return interactionsStored && scoreStored && statusStored && committed;
+  }
+
+  // Add one sentence after the score: saved, not saved, or why it could not be saved.
+  function showSaveResult(saved) {
+    const completion = document.getElementById('practice-completion');
+    if (!completion || !texts) return;
+    const message = !isConnected ? texts.notSavedOutside
+      : isReviewMode ? texts.notSavedReview
+      : saved ? texts.saved : texts.saveFailed;
+    if (message) completion.textContent = `${completion.textContent} ${message}`;
+  }
+
+  // The practice announces a finished attempt; report it once and tell the learner the result.
   let lastReport = null;
   document.addEventListener('practice:completed', event => {
-    lastReport = { interactionsStored: reportInteractions(event.detail.results) };
+    const saved = reportAttempt(event.detail);
+    lastReport = { saved };
+    showSaveResult(saved);
   });
+
+  // CMITimespan: HHHH:MM:SS.SS
+  function formatTimespan(milliseconds) {
+    const totalSeconds = Math.max(0, milliseconds) / 1000;
+    const hours = Math.min(9999, Math.floor(totalSeconds / 3600));
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = (totalSeconds % 60).toFixed(2).padStart(5, '0');
+    return `${String(hours).padStart(4, '0')}:${pad(minutes)}:${seconds}`;
+  }
+
+  // Leaving the page: save the session time and close the session once.
+  // The wrapper sets cmi.core.exit (logout after passed, suspend otherwise), commits and calls LMSFinish.
+  let sessionEnded = false;
+  function endSession() {
+    if (!isConnected || sessionEnded) return;
+    sessionEnded = true;
+    if (!isReviewMode) writeLmsValue('cmi.core.session_time', formatTimespan(Date.now() - sessionStart));
+    try {
+      scorm.quit();
+    } catch (error) {
+      console.warn('SCORM quit failed:', error);
+    }
+  }
+  window.addEventListener('pagehide', endSession);
+  window.addEventListener('beforeunload', endSession);
 
   window.regaLms = { isConnected, isReviewMode, learnerName, showStatus, getLastReport: () => lastReport };
 })();
