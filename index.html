@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
-  <link id="site-styles" rel="stylesheet" href="css/style.css?v=31">
+  <link id="site-styles" rel="stylesheet" href="css/style.css?v=32">
   <script>
     // Fresh CSS on local previews; a stable version remains cacheable in production.
     if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
@@ -19,6 +19,8 @@
     }
   </script>
   <script src="js/bootstrap.bundle.js" defer></script>
+  <script src="SCORM_API_wrapper.js" defer></script>
+  <script src="js/scorm.js" defer></script>
   <script src="js/script.js" defer></script>
 </head>
 <body>
@@ -46,6 +48,7 @@
         </div>
       </div>
     </nav>
+    <p id="lms-notice" class="lms-notice" role="status" hidden></p>
   </header>
 
   <p id="content-error" class="container mt-4" role="alert" hidden>תוכן ההדרכה לא נטען. פתחו את האתר דרך שרת מקומי או רעננו את הדף.</p>
@@ -56,6 +59,7 @@
         <div class="hero-content">
           <div class="hero-copy">
             <p class="hero-duration" aria-label="יחידת למידה קצרה, כ-5 דקות">יחידת למידה קצרה · כ-5 דקות</p>
+            <p class="hero-greeting"><span data-copy="lms.greeting"></span><span id="learner-name"></span>!</p>
             <h1 id="hero-title" data-copy="welcome.heading"></h1>
             <p class="lead" data-copy="welcome.body"></p>
             <p class="hero-secondary" data-copy="welcome.secondary"></p>

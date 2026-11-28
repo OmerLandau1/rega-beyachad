@@ -113,6 +113,7 @@ button, input, select, textarea, .btn, .form-select, .form-control { font-family
   color: var(--color-primary);
   font-weight: 700;
 }
+.hero-greeting { margin-block-end: .35rem; color: var(--color-primary); font-size: clamp(1.15rem, 1.8vw, 1.4rem); font-weight: 700; }
 .hero .lead, .hero-secondary { max-inline-size: 33rem; }
 .hero .lead { font-size: clamp(1.075rem, 1.6vw, 1.28rem); line-height: 1.55; }
 .hero-secondary { margin-block-end: 1.35rem; }
@@ -648,3 +649,6 @@ legend { float: none; width: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 @media (prefers-reduced-motion: reduce) { .hero-bar[aria-current="true"]::after { transform: none; } }
+
+/* LMS notice: shown when answers and score will not be saved (outside the LMS or in review mode). */
+.lms-notice { margin: 0; padding: .5rem 1rem; background: #fff3c4; border-block-start: 1px solid #d9b74a; color: #4a3b0b; text-align: center; font-size: .9375rem; font-weight: 600; line-height: 1.4; }

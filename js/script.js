@@ -602,6 +602,8 @@ async function initialize() {
   setupMatch(content);
   setupPractice(content);
   setupFeedback(content);
+  // Learner name and the "answers will not be saved" notice (js/scorm.js); the site works without it.
+  window.regaLms?.showStatus(content.lms);
   find('#main-content').hidden = false;
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   updateActiveNavigation();
