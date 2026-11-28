@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<manifest identifier="promptEngineeringSCORM12" version="1.0"
+<manifest identifier="regaBeyachadSCORM12" version="1.0"
   xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
   xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -7,33 +7,57 @@
     http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd
     http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
 
-  <!-- מידע כללי על הקורס -->
+  <!-- General package information -->
   <metadata>
     <schema>ADL SCORM</schema>
     <schemaversion>1.2</schemaversion>
   </metadata>
 
-  <!-- מבנה הקורס -->
-  <organizations default="org1">
-    <organization identifier="org1">
-      <title>הנדסת פרומפטים</title>
-      <item identifier="item1" identifierref="resource1" isvisible="true">
-        <title>6 הטכניקות</title>
+  <!-- Course structure: a single SCO -->
+  <organizations default="org_rega_beyachad">
+    <organization identifier="org_rega_beyachad">
+      <title>רגע ביחד</title>
+      <item identifier="item_waiting_room_activity" identifierref="res_rega_beyachad" isvisible="true">
+        <title>רגע ביחד: בוחרים פעילות שמתאימה להמתנה</title>
+        <!-- No adlcp:masteryscore: the SCO sets passed/failed itself (pass mark 60). -->
       </item>
     </organization>
   </organizations>
 
-  <!-- משאבים -->
+  <!-- Every file the package needs. tmp/, docs/ and README.md are not packaged. -->
   <resources>
-    <resource identifier="resource1"
+    <resource identifier="res_rega_beyachad"
               type="webcontent"
               adlcp:scormType="sco"
               href="index.html">
       <file href="index.html"/>
-      <file href="main.js"/>
-      <file href="styles.css"/>
       <file href="SCORM_API_wrapper.js"/>
-      <file href="assets/intro.png"/>
+      <file href="css/bootstrap.rtl.min.css"/>
+      <file href="css/style.css"/>
+      <file href="js/bootstrap.bundle.js"/>
+      <file href="js/script.js"/>
+      <file href="data/content.json"/>
+      <file href="data/content.local.js"/>
+      <file href="assets/illustrations/transparent/activity-book.png"/>
+      <file href="assets/illustrations/transparent/activity-conversation.png"/>
+      <file href="assets/illustrations/transparent/activity-photos.png"/>
+      <file href="assets/illustrations/transparent/activity-plant.png"/>
+      <file href="assets/illustrations/transparent/activity-puzzle.png"/>
+      <file href="assets/illustrations/transparent/case-accessibility.png"/>
+      <file href="assets/illustrations/transparent/case-chairs.png"/>
+      <file href="assets/illustrations/transparent/case-conversation.png"/>
+      <file href="assets/illustrations/transparent/case-corridor.png"/>
+      <file href="assets/illustrations/transparent/case-phone.png"/>
+      <file href="assets/illustrations/transparent/hero-waiting-room.png"/>
+      <file href="assets/illustrations/transparent/match-album.png"/>
+      <file href="assets/illustrations/transparent/match-reading.png"/>
+      <file href="assets/illustrations/transparent/people-leaving-for-appointment.png"/>
+      <file href="assets/illustrations/transparent/people-quiet-waiting.png"/>
+      <file href="assets/illustrations/transparent/people-shared-activity.png"/>
+      <file href="assets/illustrations/transparent/stop-clock.png"/>
+      <file href="assets/illustrations/transparent/summary-blanket.png"/>
+      <file href="assets/illustrations/transparent/variant-conversation.png"/>
+      <file href="assets/logo-01-leaf.png"/>
     </resource>
   </resources>
 
