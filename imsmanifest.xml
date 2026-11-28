@@ -24,7 +24,7 @@
     </organization>
   </organizations>
 
-  <!-- Every file the package needs. tmp/, docs/ and README.md are not packaged. -->
+  <!-- Every file the package needs. tmp/, docs/, tests/ and README.md are not packaged. -->
   <resources>
     <resource identifier="res_rega_beyachad"
               type="webcontent"
@@ -35,6 +35,7 @@
       <file href="css/bootstrap.rtl.min.css"/>
       <file href="css/style.css"/>
       <file href="js/bootstrap.bundle.js"/>
+      <file href="js/scorm.js"/>
       <file href="js/script.js"/>
       <file href="data/content.json"/>
       <file href="data/content.local.js"/>

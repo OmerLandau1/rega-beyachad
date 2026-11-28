@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Mock LMS (SCORM 1.2)</title>
+<!-- Local test only, not packaged. Serve the project root and open tests/lms-test-harness.html; ?name=… and ?mode=review change the mock values. -->
+<script>
+// Minimal SCORM 1.2 API mock for local testing.
+const params = new URLSearchParams(location.search);
+window.lmsLog = [];
+const data = { 'cmi.core.student_name': params.get('name') ?? 'כהן, דנה', 'cmi.core.lesson_mode': params.get('mode') ?? 'normal', 'cmi.core.lesson_status': 'not attempted' };
+let lastError = '0';
+window.API = {
+  LMSInitialize: () => { lmsLog.push('init'); return 'true'; },
+  LMSFinish: () => 'true',
+  LMSGetValue: k => { lmsLog.push('get ' + k); lastError = k in data ? '0' : '401'; return data[k] ?? ''; },
+  LMSSetValue: (k, v) => { lmsLog.push(`set ${k}=${v}`); data[k] = v; return 'true'; },
+  LMSCommit: () => { lmsLog.push('commit'); return 'true'; },
+  LMSGetLastError: () => lastError, LMSGetErrorString: c => 'err ' + c, LMSGetDiagnostic: c => 'diag ' + c,
+};
+</script>
+<iframe id="sco" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
