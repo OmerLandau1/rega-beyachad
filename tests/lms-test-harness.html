@@ -4,13 +4,20 @@
 // Minimal SCORM 1.2 API mock for local testing.
 const params = new URLSearchParams(location.search);
 window.lmsLog = [];
+// ?prior=N pretends N interactions were stored by an earlier attempt.
 const data = { 'cmi.core.student_name': params.get('name') ?? 'כהן, דנה', 'cmi.core.lesson_mode': params.get('mode') ?? 'normal', 'cmi.core.lesson_status': 'not attempted' };
+for (let i = 0; i < Number(params.get('prior') || 0); i++) data[`cmi.interactions.${i}.id`] = `old_${i}`;
+window.lmsData = data;
 let lastError = '0';
 window.API = {
   LMSInitialize: () => { lmsLog.push('init'); return 'true'; },
   LMSFinish: () => 'true',
-  LMSGetValue: k => { lmsLog.push('get ' + k); lastError = k in data ? '0' : '401'; return data[k] ?? ''; },
-  LMSSetValue: (k, v) => { lmsLog.push(`set ${k}=${v}`); data[k] = v; return 'true'; },
+  LMSGetValue: k => {
+    lmsLog.push('get ' + k);
+    if (k === 'cmi.interactions._count') { lastError = '0'; return String(new Set(Object.keys(data).map(f => f.match(/^cmi\.interactions\.(\d+)\./)?.[1]).filter(Boolean)).size); }
+    lastError = k in data ? '0' : '401'; return data[k] ?? '';
+  },
+  LMSSetValue: (k, v) => { lmsLog.push(`set ${k}=${v}`); data[k] = v; lastError = '0'; return 'true'; },
   LMSCommit: () => { lmsLog.push('commit'); return 'true'; },
   LMSGetLastError: () => lastError, LMSGetErrorString: c => 'err ' + c, LMSGetDiagnostic: c => 'diag ' + c,
 };
