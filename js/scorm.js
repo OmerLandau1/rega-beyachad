@@ -70,6 +70,8 @@
     const notice = document.getElementById('lms-notice');
     if (!notice) return;
     const message = !isConnected ? texts.outside : isReviewMode ? texts.review : '';
+    const headerMessage = document.getElementById('header-message');
+    if (headerMessage) headerMessage.hidden = Boolean(message);
     notice.textContent = message;
     notice.hidden = !message;
   }

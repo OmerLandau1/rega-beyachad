@@ -1,11 +1,5 @@
 const find = (selector) => document.querySelector(selector);
 
-// Scroll the page to an exact position, smoothly unless the user prefers reduced motion.
-function scrollToTop(top) {
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  scrollTo({ top: Math.max(0, Math.round(top)), behavior: smooth ? 'smooth' : 'instant' });
-}
-
 // Bind the last two words with a non-breaking space, so a line never ends with a single word.
 const keepLastWords = text => String(text).replace(/ ([^ ]+)$/, '\u00a0$1');
 
@@ -33,222 +27,447 @@ function setInvalid(input, invalid) {
   else input.removeAttribute('aria-invalid');
 }
 
-function renderFaq(faq) {
-  const items = find('#faq-items');
-  faq.items.forEach(({ question, answer }) => {
-    const details = element('details', 'faq-item');
-    details.name = 'faq';
-    const summary = element('summary');
-    summary.append(element('span', 'h5 d-block mb-0', question));
-    details.append(summary, element('p', 'mb-0 faq-answer', answer));
-    // Opening a question brings its whole answer onto the screen.
-    details.addEventListener('toggle', () => {
-      if (!details.open) return;
-      requestAnimationFrame(() => {
-        const box = details.getBoundingClientRect();
-        if (box.bottom > innerHeight - 8) scrollToTop(box.top + scrollY - (innerHeight - box.height - 16));
-      });
+const formatStepNumber = number => String(number).padStart(2, '0');
+
+function renderFaq({ items }) {
+  const gallery = find('#faq-gallery');
+  const stage = find('#faq-items');
+  const status = find('#faq-status');
+  const progress = find('#faq-progress');
+  let current = 0;
+  let pointer;
+  let suppressClick = false;
+
+  // Positions are measured from the physical left edge of each illustration.
+  const hotspotPositions = [[81, 22], [36, 51], [39, 36], [37, 28], [37, 39]];
+  const cards = items.map(({ question, image, actions, answer, quote }, index) => {
+    const card = element('article', 'faq-card');
+    const media = element('div', 'faq-card-media');
+    const scene = element('div', 'faq-scene');
+    const [x, y] = hotspotPositions[index];
+    media.style.setProperty('--hotspot-x', `${x}%`);
+    media.style.setProperty('--hotspot-y', `${y}%`);
+    if (image) {
+      const illustration = element('img');
+      illustration.src = image;
+      illustration.alt = '';
+      scene.append(illustration);
+    }
+    const title = element('h3', 'faq-card-title', question);
+    title.id = `faq-card-title-${index + 1}`;
+    card.setAttribute('aria-labelledby', title.id);
+
+    const panel = element('div', 'faq-answer');
+    panel.id = `faq-answer-${index + 1}`;
+    panel.hidden = true;
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-labelledby', title.id);
+    const close = element('button', 'faq-answer-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'סגירת הסבר');
+    close.addEventListener('click', () => closeAnswer(true));
+    const copy = element('div', 'faq-answer-copy');
+    copy.tabIndex = 0;
+    const guidance = actions ? element('ul') : element('p', '', answer);
+    if (actions) guidance.append(...actions.map(action => element('li', '', action)));
+    copy.append(element('h4', '', 'מה עושים'), guidance,
+      element('h4', '', 'מה אפשר לומר'), element('blockquote', '', quote));
+    panel.append(close, copy);
+
+    const open = element('button', 'faq-hotspot');
+    open.type = 'button';
+    const ripple = element('span', 'faq-hotspot-ripple');
+    const hint = element('span', 'faq-hotspot-hint', 'לחצו לגילוי');
+    ripple.setAttribute('aria-hidden', 'true');
+    hint.setAttribute('aria-hidden', 'true');
+    open.append(ripple, hint);
+    open.setAttribute('aria-controls', panel.id);
+    open.setAttribute('aria-label', `הצגת הסבר. ${question}`);
+    open.setAttribute('aria-expanded', 'false');
+    open.addEventListener('click', () => {
+      if (open.getAttribute('aria-expanded') === 'true') {
+        closeAnswer(true);
+        return;
+      }
+      panel.hidden = false;
+      panel.inert = false;
+      setAnswerOrigin(open, panel);
+      panel.dataset.motion = 'opening';
+      open.setAttribute('aria-expanded', 'true');
+      open.setAttribute('aria-label', `סגירת הסבר. ${question}`);
+      close.focus({ preventScroll: true });
     });
-    items.append(details);
+    scene.append(open);
+    media.append(scene, panel);
+
+    const select = element('button', 'faq-select');
+    select.type = 'button';
+    select.setAttribute('aria-label', `מעבר לכרטיס. ${question}`);
+    select.addEventListener('click', () => {
+      showCard(index);
+      open.focus({ preventScroll: true });
+    });
+    const caption = element('div', 'faq-card-caption');
+    caption.append(title);
+    card.append(media, caption, select);
+    stage.append(card);
+    return { card, open, panel, select };
   });
+
+  function setAnswerOrigin(open, panel) {
+    const scene = open.offsetParent;
+    panel.style.transformOrigin = `${scene.offsetLeft + open.offsetLeft - panel.offsetLeft}px ${scene.offsetTop + open.offsetTop - panel.offsetTop}px`;
+  }
+
+  function closeAnswer(restoreFocus = false) {
+    const { open, panel } = cards[current];
+    if (open.getAttribute('aria-expanded') !== 'true') return;
+    open.setAttribute('aria-expanded', 'false');
+    open.setAttribute('aria-label', `הצגת הסבר. ${items[current].question}`);
+    if (restoreFocus) open.focus({ preventScroll: true });
+    panel.inert = true;
+    setAnswerOrigin(open, panel);
+    panel.dataset.motion = 'closing';
+
+    const animation = panel.getAnimations().find(effect => effect.animationName === 'faq-pop-out');
+    if (!animation) {
+      panel.hidden = true;
+      return;
+    }
+    animation.finished.then(() => {
+      if (panel.dataset.motion === 'closing') panel.hidden = true;
+    }, () => {
+      // A rapid reopen cancels the closing animation.
+      if (panel.dataset.motion === 'closing') panel.hidden = true;
+    });
+  }
+
+  document.addEventListener('click', event => {
+    const { open, panel } = cards[current];
+    if (!panel.hidden && !open.contains(event.target) && !panel.contains(event.target)) {
+      closeAnswer(panel.contains(document.activeElement));
+    }
+  });
+
+  function showCard(index, announce = true) {
+    const total = cards.length;
+    const next = (index + total) % total;
+    const { open, panel } = cards[current];
+    const moveFocus = next !== current && (open === document.activeElement || panel.contains(document.activeElement));
+    closeAnswer();
+    current = next;
+    cards.forEach(({ card, open, select }, position) => {
+      const distance = (position - current + total) % total;
+      const offset = distance > total / 2 ? distance - total : distance;
+      card.dataset.offset = String(offset);
+      card.inert = Math.abs(offset) > 1;
+      open.hidden = offset !== 0;
+      select.hidden = offset === 0;
+    });
+    progress.textContent = `${formatStepNumber(current + 1)} / ${formatStepNumber(total)}`;
+    if (announce) status.textContent = `כרטיס ${current + 1} מתוך ${total}. ${items[current].question}`;
+    if (moveFocus) cards[current].open.focus({ preventScroll: true });
+  }
+
+  find('#faq-previous').addEventListener('click', () => showCard(current - 1));
+  find('#faq-next').addEventListener('click', () => showCard(current + 1));
+  gallery.addEventListener('keydown', event => {
+    const destinations = { ArrowRight: current - 1, ArrowLeft: current + 1, Home: 0, End: cards.length - 1 };
+    const { panel } = cards[current];
+    if (event.key === 'Escape' && !panel.hidden) {
+      event.preventDefault();
+      closeAnswer(true);
+    } else if (!panel.contains(event.target) && Object.hasOwn(destinations, event.key)) {
+      event.preventDefault();
+      const focusCard = stage.contains(document.activeElement);
+      showCard(destinations[event.key]);
+      if (focusCard) cards[current].open.focus({ preventScroll: true });
+    }
+  });
+
+  stage.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('.faq-hotspot, .faq-answer')) return;
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+  });
+  stage.addEventListener('pointermove', event => {
+    if (pointer?.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.x;
+    if (!pointer.dragging) {
+      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(event.clientY - pointer.y)) return;
+      pointer.dragging = true;
+      stage.setPointerCapture(event.pointerId);
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stage.classList.add('is-dragging');
+      stage.style.setProperty('--faq-drag', `${Math.max(-64, Math.min(64, dx * .4))}px`);
+    }
+  });
+  stage.addEventListener('pointerup', event => {
+    if (pointer?.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.x;
+    suppressClick = pointer.dragging;
+    if (pointer.dragging && Math.abs(dx) >= 36) showCard(current + (dx > 0 ? 1 : -1));
+    endDrag();
+  });
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('lostpointercapture', event => {
+    if (event.target === stage) endDrag();
+  });
+  stage.addEventListener('pointerleave', () => {
+    if (pointer && !pointer.dragging) endDrag();
+  });
+  stage.addEventListener('click', event => {
+    if (!suppressClick || !event.detail) return;
+    event.stopPropagation();
+    event.preventDefault();
+    suppressClick = false;
+  }, { capture: true });
+
+  function endDrag() {
+    pointer = undefined;
+    stage.classList.remove('is-dragging');
+    stage.style.removeProperty('--faq-drag');
+  }
+
+  showCard(0, false);
 }
 
 // A flip card: the front shows the activity and its duration, the back the explanation and an opening sentence.
-function createActivityCard(activity, labels, step) {
-  const card = element('li', 'activity-card');
-  const flip = element('button', 'flip-card');
-  flip.type = 'button';
-  flip.setAttribute('aria-pressed', 'false');
-
-  const front = element('span', 'flip-face flip-front');
-  let art;
-  if (step) {
-    // Numbered steps show a large step number in place of the illustration.
-    art = element('span', 'card-art card-step-number', step.number);
-    art.setAttribute('aria-hidden', 'true');
-  } else {
-    art = element('img', 'card-art');
-    Object.assign(art, { src: `assets/illustrations/transparent/${activity.image}.png`, width: 512, height: 512, alt: '' });
+function setupAsking({ steps }) {
+  function scene(asset, className) {
+    return Object.assign(element('img', className), { ...asset, alt: '', loading: 'lazy' });
   }
-  const frontText = element('span', 'flip-text');
-  const title = element('span', 'card-title');
-  if (step) title.append(element('span', 'visually-hidden', `${step.label} ${step.number}: `));
-  title.append(keepLastWords(activity.title));
-  frontText.append(title, element('span', 'card-meta', `${activity.duration} · ${activity.mode}`), flipHint(labels.flipHint));
-  front.append(art, frontText);
 
-  const back = element('span', 'flip-face flip-back');
-  back.setAttribute('aria-hidden', 'true');
-  const firstStep = element('span', 'card-first-step');
-  firstStep.append(element('span', 'card-first-step-label', labels.firstStepLabel), element('span', 'card-first-step-quote', activity.first_step));
-  back.append(element('span', 'card-back-title', activity.title), element('span', 'card-description', activity.description), firstStep, flipHint(labels.flipBack));
-
-  flip.append(front, back);
-  flip.addEventListener('click', () => {
-    const flipped = flip.getAttribute('aria-pressed') !== 'true';
-    flip.setAttribute('aria-pressed', String(flipped));
-    // Screen readers only get the side that is showing.
-    front.setAttribute('aria-hidden', String(flipped));
-    back.setAttribute('aria-hidden', String(!flipped));
+  const list = find('#asking-steps');
+  let active = -1;
+  const controls = steps.map(({ title, body, quote, image }, index) => {
+    const item = element('li');
+    const button = element('button', 'btn btn-secondary asking-step');
+    button.type = 'button';
+    button.append(element('span', 'asking-number', formatStepNumber(index + 1)), element('strong', '', title));
+    const detail = element('div', 'asking-detail');
+    detail.id = `asking-detail-${index + 1}`;
+    detail.hidden = true;
+    detail.append(scene(image, 'asking-media'), element('p', '', body), element('blockquote', '', quote));
+    button.setAttribute('aria-controls', detail.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => {
+      active = active === index ? -1 : index;
+      controls.forEach(({ button, detail }, position) => {
+        const selected = position === active;
+        button.setAttribute('aria-expanded', String(selected));
+        detail.hidden = !selected;
+      });
+    });
+    item.append(button, detail);
+    list.append(item);
+    return { button, detail };
   });
-  card.append(flip);
-  return card;
 }
 
-function flipHint(text) {
-  const hint = element('span', 'flip-hint', text);
-  const icon = element('span', 'flip-icon', '↺');
-  icon.setAttribute('aria-hidden', 'true');
-  hint.prepend(icon);
-  return hint;
-}
-
-function setupMatch({ onboarding, recommendations }) {
-  const inputs = [...document.querySelectorAll('.preference-input')];
-  const panel = find('#recommendation');
-  const title = find('#recommendation-title');
-  const cards = find('#activity-cards');
+function setupMatch({ recommendations }, setActivity) {
+  const track = find('#activity-cards');
+  const dots = find('#match-dots');
+  const previous = find('#match-previous');
+  const next = find('#match-next');
   const status = find('#match-status');
-  const options = onboarding.questions.preference.options;
+  const position = find('#match-position');
+  const preferences = [...document.querySelectorAll('input[name="preference"]')];
+  let cards, names, current;
 
-  function showSuggestions(value) {
-    const group = recommendations.groups[value];
-    const items = group.items.map(id => recommendations.cards[id]);
-    title.textContent = keepLastWords(group.heading);
-    cards.replaceChildren(...items.map((item, index) => createActivityCard(
-      item,
-      recommendations,
-      group.numbered && { number: String(index + 1), label: recommendations.stepLabel }
-    )));
-    panel.hidden = false;
-    // Announce the result without moving focus, so keyboard users can keep comparing options.
-    status.textContent = `${options[value]}: ${group.heading}. ${items.map(item => item.title).join(', ')}.`;
-    // Wait one frame: clicking an option focuses it, and the browser scrolls to the focused option first.
-    requestAnimationFrame(landOnSuggestions);
+  function select(index, announce = true) {
+    current = index;
+    previous.disabled = index === 0;
+    next.disabled = index === cards.length - 1;
+    [...dots.children].forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
+    position.textContent = `${formatStepNumber(index + 1)} מתוך ${formatStepNumber(cards.length)}`;
+    setActivity(names[index]);
+    if (announce) status.textContent = `${names[index]}. ${position.textContent}`;
   }
 
-  // Show the whole set of cards, keeping as much of the section above it as fits.
-  // The page stops at the start of an element, so nothing is left half hidden under the menu bar.
-  function landOnSuggestions() {
-    const headerBottom = find('.site-header').getBoundingClientRect().bottom;
-    const panelBox = panel.getBoundingClientRect();
-    if (panelBox.top >= headerBottom && panelBox.bottom <= innerHeight) return; // already fully visible
-    const room = innerHeight - headerBottom;
-    const section = find('#onboarding');
-    const anchors = [section, find('#onboarding-title'), find('#onboarding-hint'), find('.preference-options'), panel];
-    // Leave a small gap above the anchor, but never more than the space to the element above it.
-    const gapAbove = index => index === 0 ? 0 : Math.max(0, Math.min(12,
-      anchors[index].getBoundingClientRect().top - (index === 1 ? section.getBoundingClientRect().top : anchors[index - 1].getBoundingClientRect().bottom)));
-    let index = anchors.findIndex((item, i) => panelBox.bottom + 12 - (item.getBoundingClientRect().top - gapAbove(i)) <= room);
-    if (index < 0) index = anchors.length - 1;
-    scrollToTop(anchors[index].getBoundingClientRect().top + scrollY - headerBottom - gapAbove(index));
+  function move(index) {
+    const offset = cards[index].getBoundingClientRect().right - track.getBoundingClientRect().right;
+    track.scrollBy({ left: offset, behavior: 'instant' });
+    select(index);
   }
 
-  inputs.forEach(input => input.addEventListener('change', () => showSuggestions(input.value)));
+  function showGroup(value) {
+    const items = recommendations.groups[value].items.map(id => recommendations.cards[id]);
+    names = items.map(item => item.title);
+    cards = items.map(item => {
+      const card = element('li', 'match-card');
+      card.append(
+        element('h3', '', item.title), element('p', 'match-duration', item.duration),
+        element('p', '', item.description), element('h4', '', recommendations.firstStepLabel),
+        element('blockquote', '', item.first_step), element('h4', '', recommendations.stopLabel),
+        element('p', '', item.stop)
+      );
+      return card;
+    });
+    track.replaceChildren(...cards);
+    dots.replaceChildren(...items.map(({ title }, index) => {
+      const dot = element('button', 'match-dot');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', title);
+      dot.addEventListener('click', () => move(index));
+      return dot;
+    }));
+    track.scrollTo({ left: 0, behavior: 'instant' });
+    select(0, false);
+  }
+
+  track.addEventListener('scroll', () => {
+    const right = track.getBoundingClientRect().right;
+    const distances = cards.map(card => Math.abs(right - card.getBoundingClientRect().right));
+    const index = distances.indexOf(Math.min(...distances));
+    if (current !== index) select(index);
+  }, { passive: true });
+  previous.addEventListener('click', () => move(current - 1));
+  next.addEventListener('click', () => move(current + 1));
+  preferences.forEach(input => input.addEventListener('change', () => showGroup(input.value)));
+  showGroup(preferences.find(input => input.checked).value);
 }
 
-function setupHero() {
+function setupTimer({ timer }) {
+  const panel = find('#timer-panel');
+  const actions = find('#timer-actions');
+  const recovery = find('#timer-recovery');
+  const ring = find('#timer-ring');
+  const display = find('#timer-elapsed');
+  const called = find('#timer-called');
+  const stop = find('#timer-stop');
+  const restart = find('#timer-restart');
+  const resume = find('#timer-resume');
+  const status = find('#timer-status');
+  const duration = 300_000;
+  let elapsed = 0;
+  let startedAt;
+  let interval;
+  let autoStart;
+
+  function paint() {
+    const value = Math.min(duration, elapsed + (startedAt === undefined ? 0 : performance.now() - startedAt));
+    const seconds = Math.floor(value / 1000);
+    display.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    ring.style.setProperty('--timer-progress', `${value / duration * 100}%`);
+    if (value === duration && startedAt !== undefined) pause(timer.complete, false);
+  }
+
+  function pause(message, canResume = true) {
+    elapsed = Math.min(duration, elapsed + performance.now() - startedAt);
+    startedAt = undefined;
+    clearInterval(interval);
+    const focusWasOnAction = actions.contains(document.activeElement);
+    panel.dataset.state = canResume ? 'paused' : 'complete';
+    called.disabled = stop.disabled = true;
+    actions.hidden = true;
+    recovery.hidden = false;
+    resume.hidden = !canResume;
+    if (focusWasOnAction) (canResume ? resume : restart).focus({ preventScroll: true });
+    status.textContent = message;
+    paint();
+  }
+
+  function start(reset = false) {
+    autoStart?.disconnect();
+    clearInterval(interval);
+    if (reset) elapsed = 0;
+    startedAt = performance.now();
+    const focusWasOnRecovery = recovery.contains(document.activeElement);
+    panel.dataset.state = 'running';
+    called.disabled = stop.disabled = false;
+    actions.hidden = false;
+    recovery.hidden = true;
+    resume.hidden = true;
+    status.textContent = 'הטיימר פועל';
+    if (focusWasOnRecovery) stop.focus({ preventScroll: true });
+    paint();
+    interval = setInterval(paint, 200);
+  }
+
+  for (const button of [called, stop]) {
+    button.addEventListener('click', () => {
+      pause(`הטיימר נעצר · ${button.textContent}`);
+    });
+  }
+  restart.addEventListener('click', () => start(true));
+  resume.addEventListener('click', () => start());
+
+  if ('IntersectionObserver' in window) {
+    autoStart = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) start();
+    }, { threshold: .5 });
+    autoStart.observe(ring);
+  } else {
+    recovery.hidden = false;
+    status.textContent = 'לחצו על ״להפעיל מחדש״ כדי להתחיל.';
+  }
+
+  return name => { find('#timer-activity').textContent = keepLastWords(name); };
+}
+
+function setupHeaderOffset() {
   const header = find('.site-header');
   const syncHeaderOffset = () => {
     document.documentElement.style.setProperty('--header-offset', `${header.getBoundingClientRect().height}px`);
   };
   syncHeaderOffset();
   new ResizeObserver(syncHeaderOffset).observe(header);
+}
 
-  const art = find('.hero-art');
-  const images = [...art.querySelectorAll('.hero-illustration')];
-  const toggle = find('#hero-toggle');
-  const announcement = find('#hero-announcement');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const duration = 4000;
-  let current = 0;
-  let playing = !reducedMotion.matches;
-  let visible = false;
-  let hovered = false;
-  let elapsed = 0;
-  let lastFrame;
+function setupInvitationStory() {
+  const story = find('#invitation-story');
+  const stage = story.querySelector('.invitation-story-stage');
+  const steps = [...story.querySelectorAll('.invitation-step')];
+  const indicators = [...story.querySelector('.invitation-story-progress').children];
+  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 620px)');
+  const header = find('.site-header');
+  let active = -1;
+  let stickyTop = 0;
+  let stepDistance = 1;
   let frame;
 
-  const bars = images.map((image, index) => {
-    const bar = element('button', 'hero-bar');
-    bar.type = 'button';
-    bar.setAttribute('aria-controls', 'hero-illustrations');
-    bar.setAttribute('aria-label', `איור ${index + 1} מתוך ${images.length}. ${image.alt}`);
-    bar.addEventListener('click', () => {
-      playing = false;
-      showImage(index, true);
-      updateRotation();
+  function updateStep() {
+    frame = undefined;
+    if (!story.classList.contains('is-scrolly')) return;
+    const distance = stickyTop - story.getBoundingClientRect().top;
+    const next = Math.max(0, Math.min(steps.length - 1, Math.floor(distance / stepDistance)));
+    if (next === active) return;
+    active = next;
+    steps.forEach((step, index) => {
+      step.classList.toggle('is-current', index === active);
+      indicators[index].classList.toggle('is-current', index === active);
     });
-    return bar;
-  });
-  find('#hero-bars').append(...bars);
-
-  function showImage(index, announce = false) {
-    current = (index + images.length) % images.length;
-    elapsed = 0;
-    images.forEach((image, position) => {
-      const active = position === current;
-      image.classList.toggle('is-current', active);
-      image.setAttribute('aria-hidden', String(!active));
-      if (active) bars[position].setAttribute('aria-current', 'true');
-      else bars[position].removeAttribute('aria-current');
-      bars[position].style.setProperty('--progress', position < current ? '1' : '0');
-    });
-    if (announce) announcement.textContent = `איור ${current + 1} מתוך ${images.length}. ${images[current].alt}`;
   }
 
-  function animateProgress(now) {
-    elapsed += Math.max(0, now - lastFrame);
-    lastFrame = now;
-    if (elapsed >= duration) showImage(current + 1);
-    else bars[current].style.setProperty('--progress', String(elapsed / duration));
-    frame = requestAnimationFrame(animateProgress);
-  }
+  function syncLayout() {
+    story.classList.toggle('is-scrolly', motion.matches);
+    if (!motion.matches) return;
 
-  function updateRotation() {
-    cancelAnimationFrame(frame);
-    toggle.hidden = reducedMotion.matches;
-    const label = playing ? 'השהיית החלפה' : 'הפעלת החלפה';
-    toggle.dataset.playing = String(playing);
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    if (playing && visible && !hovered && !document.hidden) {
-      lastFrame = performance.now();
-      frame = requestAnimationFrame(animateProgress);
+    const headerHeight = header.offsetHeight;
+    const available = innerHeight - headerHeight;
+    const stageHeight = stage.offsetHeight;
+    if (stageHeight + 32 > available) {
+      story.classList.remove('is-scrolly');
+      return;
     }
+
+    stickyTop = headerHeight + (available - stageHeight) / 2;
+    stepDistance = Math.max(155, available * .34);
+    story.style.setProperty('--invitation-sticky-top', `${stickyTop}px`);
+    story.style.setProperty('--invitation-scroll-length', `${stepDistance * steps.length}px`);
+    updateStep();
   }
 
-  toggle.addEventListener('click', () => {
-    playing = !playing;
-    updateRotation();
-  });
-  art.addEventListener('focusin', event => {
-    if (event.target === toggle) return;
-    playing = false;
-    updateRotation();
-  });
-  const controls = art.querySelector('.hero-controls');
-  controls.addEventListener('pointerenter', event => {
-    if (event.pointerType !== 'mouse') return;
-    hovered = true;
-    updateRotation();
-  });
-  controls.addEventListener('pointerleave', () => {
-    hovered = false;
-    updateRotation();
-  });
-  document.addEventListener('visibilitychange', updateRotation);
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) playing = false;
-    updateRotation();
-  });
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    updateRotation();
-  }).observe(art);
-
-  showImage(0);
-  updateRotation();
+  window.addEventListener('scroll', () => {
+    if (frame === undefined && story.classList.contains('is-scrolly')) frame = requestAnimationFrame(updateStep);
+  }, { passive: true });
+  window.addEventListener('resize', syncLayout);
+  motion.addEventListener('change', syncLayout);
+  document.fonts?.ready.then(syncLayout);
+  new ResizeObserver(syncLayout).observe(header);
+  syncLayout();
 }
 
 function buildPracticeQuestion(id, question, { ui }) {
@@ -286,9 +505,9 @@ function buildPracticeQuestion(id, question, { ui }) {
     });
     copy.append(fieldset);
   }
-  const image = element('img', 'case-illustration');
-  Object.assign(image, { src: `assets/illustrations/transparent/${question.image}.png`, width: 280, height: 280, alt: '', loading: 'lazy' });
-  card.append(heading, image, copy);
+  const media = element('img', 'practice-media');
+  Object.assign(media, { src: question.illustration, alt: '', loading: 'lazy', decoding: 'async' });
+  card.append(heading, media, copy);
   return { id, question, card, title, controls, shown: null };
 }
 
@@ -319,6 +538,8 @@ function setupPractice(content) {
   const next = find('#practice-next');
   const finish = find('#practice-finish');
   const finishHelp = find('#practice-finish-help');
+  const finishProgress = find('#practice-finish-progress');
+  const retry = find('#practice-retry');
   const feedbackRow = find('#feedback');
   const completion = find('#practice-completion');
   const items = Object.entries(practice.cases).map(([id, question]) => buildPracticeQuestion(id, question, content));
@@ -334,6 +555,7 @@ function setupPractice(content) {
 
   function renderFeedback(item) {
     feedback.classList.toggle('is-empty', !item.shown);
+    feedback.dataset.state = item.shown?.state || '';
     if (!item.shown) { feedbackMessage.replaceChildren(); return; }
     feedbackMessage.replaceChildren(element('strong', '', practice.states[item.shown.state]), ` · ${keepLastWords(item.shown.message)}`);
   }
@@ -349,7 +571,11 @@ function setupPractice(content) {
     next.classList.toggle('is-advance', checked);
     const allAnswered = results.size === items.length;
     finishHelp.hidden = allAnswered;
-    finish.hidden = !allAnswered || completed;
+    finish.disabled = !allAnswered;
+    finish.hidden = completed;
+    finishProgress.textContent = practice.finishProgress.replace('{current}', formatStepNumber(results.size)).replace('{total}', formatStepNumber(items.length));
+    const state = results.get(items[current].id)?.state;
+    retry.hidden = completed || (state !== 'incorrect' && state !== 'partial');
   }
 
   function showQuestion(index, moveFocus = true) {
@@ -359,7 +585,7 @@ function setupPractice(content) {
       card.classList.toggle('is-current', position === index);
       card.inert = position !== index;
     });
-    progress.textContent = practice.progress.replace('{current}', index + 1).replace('{total}', items.length);
+    progress.textContent = practice.progress.replace('{current}', formatStepNumber(index + 1)).replace('{total}', formatStepNumber(items.length));
     renderFeedback(items[index]);
     updateControls();
     if (moveFocus) {
@@ -379,7 +605,7 @@ function setupPractice(content) {
     controls.forEach(input => setInvalid(input, false));
   }
 
-  // One attempt per question: after a valid check the answer can no longer change.
+  // Keep checked answers fixed until the learner starts a retry.
   function lockAnswer({ card, controls }) {
     controls.forEach(input => {
       if (input.type === 'text') input.readOnly = true;
@@ -438,6 +664,20 @@ function setupPractice(content) {
     sectionLanding('#practice').scrollIntoView({ block: 'start' });
   }));
 
+  retry.addEventListener('click', () => {
+    const item = items[current];
+    results.delete(item.id);
+    clearFeedback(item);
+    item.card.classList.remove('is-locked');
+    item.controls.forEach(input => {
+      input.readOnly = false;
+      input.disabled = false;
+    });
+    (item.controls.find(input => input.checked) || item.controls[0]).focus();
+    status.textContent = '';
+    updateControls();
+  });
+
   previous.addEventListener('click', () => showQuestion(current - 1));
   next.addEventListener('click', () => {
     if (!results.has(items[current].id)) {
@@ -466,11 +706,12 @@ function setupPractice(content) {
     completion.hidden = false;
     feedbackRow.hidden = false;
     completion.focus();
-    // A future SCORM adapter can listen here and report the completed attempt.
+    // Report the completed attempt before opening the feedback dialog.
     carousel.dispatchEvent(new CustomEvent('practice:completed', {
       bubbles: true,
       detail: { completed: true, score, maxScore: 100, results: orderedResults }
     }));
+    bootstrap.Modal.getOrCreateInstance(find('#feedback-modal')).show(find('#feedback-trigger'));
   });
 
   showQuestion(0, false);
@@ -479,6 +720,13 @@ function setupPractice(content) {
 function setupFeedback({ feedback, ui }) {
   const form = find('#feedback-form');
   const result = find('#feedback-result');
+  const fields = find('#feedback-fields');
+  const submit = form.querySelector('[type="submit"]');
+  let submitted = false;
+
+  find('#feedback-modal').addEventListener('hidden.bs.modal', () => {
+    find('#feedback-trigger').focus({ preventScroll: true });
+  });
   const scale = element('fieldset', 'feedback-field');
   scale.append(element('legend', 'feedback-legend', `${feedback.fields.usefulness.title} (${ui.required})`));
   const scaleHint = element('p', 'feedback-hint', feedback.fields.usefulness.scale);
@@ -504,7 +752,7 @@ function setupFeedback({ feedback, ui }) {
   const comment = element('textarea', 'form-control');
   Object.assign(comment, { id: 'comment', rows: 4, maxLength: 300, placeholder: feedback.fields.comment.placeholder });
   commentRow.append(label, comment);
-  find('#feedback-fields').append(scale, fieldset, commentRow);
+  fields.append(scale, fieldset, commentRow);
 
   function invalidFields() {
     const missingScale = !scale.querySelector('input:checked');
@@ -520,13 +768,30 @@ function setupFeedback({ feedback, ui }) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (submitted) return;
     const missing = invalidFields();
     if (missing) {
       result.textContent = feedback.validation;
       missing.focus();
       return;
     }
+    const responses = new FormData(form);
+    try {
+      const key = `rega-feedback:${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(key, JSON.stringify({
+        usefulness: responses.get('usefulness'),
+        intent: responses.get('intent'),
+        comment: comment.value.trim()
+      }));
+    } catch {
+      result.textContent = feedback.saveError;
+      result.focus();
+      return;
+    }
+    submitted = true;
     form.reset();
+    fields.hidden = true;
+    submit.hidden = true;
     result.textContent = feedback.success;
     result.focus();
   });
@@ -566,12 +831,13 @@ let scrollUpdatePending = false;
 function updateActiveNavigation() {
   scrollUpdatePending = false;
   if (find('#main-content').hidden) return;
-  const readingLine = find('.site-header').offsetHeight + 48;
+  const header = find('.site-header');
+  header.classList.toggle('is-scrolled', scrollY > 12);
+  const readingLine = header.offsetHeight + 48;
   const sections = [...document.querySelectorAll('main > section')].filter(section => !section.hidden);
   let current = sections[0].id;
   sections.forEach(section => { if (section.getBoundingClientRect().top <= readingLine) current = section.id; });
   if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2) current = 'summary';
-  if (current === 'pause') current = 'invitation';
   navLinks.forEach(link => {
     if (link.hash === '#' + current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -581,6 +847,38 @@ window.addEventListener('scroll', () => {
   if (!scrollUpdatePending) { scrollUpdatePending = true; requestAnimationFrame(updateActiveNavigation); }
 }, { passive: true });
 window.addEventListener('resize', updateActiveNavigation);
+
+function setupScrollReveal() {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const blocks = document.querySelectorAll([
+    'main > .section-spacing:not(#invitation) .section-heading > :is(h2, p)',
+    '#asking .asking-steps > li',
+    '.preference-hint',
+    '.practice-carousel',
+    '.summary-panel'
+  ].join(', '));
+
+  const entryInset = 84;
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(({ target, intersectionRatio }) => {
+      if (intersectionRatio < .12) return;
+      target.classList.remove('is-awaiting-scroll');
+      observer.unobserve(target);
+    });
+  }, { rootMargin: `0px 0px -${entryInset}px 0px`, threshold: .12 });
+
+  blocks.forEach(block => {
+    if (block.matches(':focus-within')) return;
+    if (block.getClientRects().length && block.getBoundingClientRect().top < innerHeight - entryInset) return;
+    block.classList.add('scroll-reveal', 'is-awaiting-scroll');
+    block.addEventListener('focusin', () => {
+      block.classList.remove('scroll-reveal', 'is-awaiting-scroll');
+      observer.unobserve(block);
+    }, { once: true });
+    observer.observe(block);
+  });
+}
 
 async function loadContent() {
   // Browsers block fetch() from file:// pages. Use the generated local copy.
@@ -605,15 +903,18 @@ async function initialize() {
   document.querySelectorAll('[data-copy]').forEach(node => {
     node.textContent = keepLastWords(node.dataset.copy.split('.').reduce((value, key) => value[key], content));
   });
-  setupHero();
+  setupHeaderOffset();
   renderFaq(content.faq);
-  setupMatch(content);
+  setupAsking(content.asking);
+  setupMatch(content, setupTimer(content.pause));
   setupPractice(content);
   setupFeedback(content);
   // Learner name and the "answers will not be saved" notice (js/scorm.js); the site works without it.
   window.regaLms?.showStatus(content.lms);
   find('#main-content').hidden = false;
+  setupInvitationStory();
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  setupScrollReveal();
   updateActiveNavigation();
 }
 
