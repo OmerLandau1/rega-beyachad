@@ -47,7 +47,7 @@ window.regaLocalContent = {
           "listen",
           "decide"
         ],
-        "numbered": true
+        "dialog": true
       }
     },
     "cards": {
@@ -121,9 +121,39 @@ window.regaLocalContent = {
         "first_step": "״אז בוא נתחיל ונראה איך זה מרגיש.״"
       }
     },
-    "stepLabel": "שלב",
     "flipHint": "להסבר ולמשפט פתיחה",
-    "flipBack": "חזרה"
+    "flipBack": "חזרה",
+    "chooseButton": "זו ההצעה שלי",
+    "choosePrompt": "הפכו כרטיס כדי לקרוא עליו, ובחרו הצעה אחת שמתאימה עכשיו.",
+    "chosen": "ההצעה שלכם: {title}. אפשר להחליף בכל רגע.",
+    "dialog": {
+      "askLabel": "אתם",
+      "replyLabel": "התשובה",
+      "question": "״נעשה משהו קטן יחד, או שעדיף לנוח?״",
+      "prompt": "מה עונים לכם?",
+      "replies": {
+        "together": {
+          "text": "״בא לי לעשות משהו יחד.״",
+          "response": "״יופי, בואו נבחר משהו קצר ושקט.״",
+          "next": "להצעות לעשות ביחד",
+          "target": "together"
+        },
+        "rest": {
+          "text": "״עדיף לי לנוח.״",
+          "response": "״בסדר גמור, איך שנוח לך.״",
+          "next": "להצעות לשמור על שקט",
+          "target": "quiet"
+        },
+        "later": {
+          "text": "״לא עכשיו.״",
+          "response": "״בסדר גמור, אני כאן לידך.״",
+          "next": "להצעות לשמור על שקט",
+          "target": "quiet"
+        }
+      },
+      "decide": "בוחרים בהתאם לתשובה:",
+      "restart": "לשאול שוב"
+    }
   },
   "practice": {
     "heading": "מה הייתם מציעים?",

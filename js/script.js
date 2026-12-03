@@ -54,25 +54,17 @@ function renderFaq(faq) {
 }
 
 // A flip card: the front shows the activity and its duration, the back the explanation and an opening sentence.
-function createActivityCard(activity, labels, step) {
+function createActivityCard(activity, labels) {
   const card = element('li', 'activity-card');
   const flip = element('button', 'flip-card');
   flip.type = 'button';
   flip.setAttribute('aria-pressed', 'false');
 
   const front = element('span', 'flip-face flip-front');
-  let art;
-  if (step) {
-    // Numbered steps show a large step number in place of the illustration.
-    art = element('span', 'card-art card-step-number', step.number);
-    art.setAttribute('aria-hidden', 'true');
-  } else {
-    art = element('img', 'card-art');
-    Object.assign(art, { src: `assets/illustrations/transparent/${activity.image}.png`, width: 512, height: 512, alt: '' });
-  }
+  const art = element('img', 'card-art');
+  Object.assign(art, { src: `assets/illustrations/transparent/${activity.image}.png`, width: 512, height: 512, alt: '' });
   const frontText = element('span', 'flip-text');
   const title = element('span', 'card-title');
-  if (step) title.append(element('span', 'visually-hidden', `${step.label} ${step.number}: `));
   title.append(keepLastWords(activity.title));
   frontText.append(title, element('span', 'card-meta', `${activity.duration} · ${activity.mode}`), flipHint(labels.flipHint));
   front.append(art, frontText);
@@ -108,23 +100,152 @@ function setupMatch({ onboarding, recommendations }) {
   const panel = find('#recommendation');
   const title = find('#recommendation-title');
   const cards = find('#activity-cards');
+  const dialogArea = find('#ask-dialog');
+  const chosenLine = find('#chosen-activity');
   const status = find('#match-status');
   const options = onboarding.questions.preference.options;
+  // The one activity the learner picked as "my suggestion"; other parts of the page can follow it.
+  let chosenId = null;
 
   function showSuggestions(value) {
     const group = recommendations.groups[value];
     const items = group.items.map(id => recommendations.cards[id]);
     title.textContent = keepLastWords(group.heading);
-    cards.replaceChildren(...items.map((item, index) => createActivityCard(
-      item,
-      recommendations,
-      group.numbered && { number: String(index + 1), label: recommendations.stepLabel }
-    )));
+    if (group.dialog) {
+      // "Not asked yet": practice the conversation instead of reading about it.
+      cards.replaceChildren();
+      cards.hidden = true;
+      renderAskDialog(group);
+      status.textContent = `${options[value]}: ${group.heading}.`;
+    } else {
+      dialogArea.replaceChildren();
+      dialogArea.hidden = true;
+      cards.hidden = false;
+      cards.replaceChildren(...group.items.map(id => {
+        const card = createActivityCard(recommendations.cards[id], recommendations);
+        card.append(createChooseButton(id));
+        return card;
+      }));
+      // A pick from another group does not fit this preference.
+      if (chosenId && !group.items.includes(chosenId)) chooseActivity(null, false);
+      updateChosen(false);
+      status.textContent = `${options[value]}: ${group.heading}. ${items.map(item => item.title).join(', ')}.`;
+    }
     panel.hidden = false;
-    // Announce the result without moving focus, so keyboard users can keep comparing options.
-    status.textContent = `${options[value]}: ${group.heading}. ${items.map(item => item.title).join(', ')}.`;
     // Wait one frame: clicking an option focuses it, and the browser scrolls to the focused option first.
     requestAnimationFrame(landOnSuggestions);
+  }
+
+  // "This is my suggestion": a toggle under each card. Picking another card replaces the choice.
+  function createChooseButton(id) {
+    const button = element('button', 'btn btn-secondary choose-activity');
+    button.type = 'button';
+    button.dataset.activity = id;
+    const icon = element('span', 'choose-icon', '✓');
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon, keepLastWords(recommendations.chooseButton));
+    // The card's title gives the button its context for screen readers.
+    button.setAttribute('aria-label', `${recommendations.chooseButton}: ${recommendations.cards[id].title}`);
+    button.addEventListener('click', () => chooseActivity(chosenId === id ? null : id));
+    return button;
+  }
+
+  function chooseActivity(id, announce = true) {
+    chosenId = id;
+    updateChosen(announce);
+    document.dispatchEvent(new CustomEvent('activity:chosen', {
+      detail: id ? { id, title: recommendations.cards[id].title } : null
+    }));
+  }
+
+  // Mark the chosen card, and say below the cards what was chosen (or invite a choice).
+  function updateChosen(announce) {
+    cards.querySelectorAll('.activity-card').forEach(card => {
+      const button = card.querySelector('.choose-activity');
+      const chosen = button.dataset.activity === chosenId;
+      card.classList.toggle('is-chosen', chosen);
+      button.setAttribute('aria-pressed', String(chosen));
+    });
+    const text = chosenId
+      ? recommendations.chosen.replace('{title}', recommendations.cards[chosenId].title)
+      : recommendations.choosePrompt;
+    chosenLine.classList.toggle('has-choice', Boolean(chosenId));
+    chosenLine.hidden = false;
+    // Only a click is announced; rendering a new group is announced by the match status.
+    chosenLine.setAttribute('aria-live', announce ? 'polite' : 'off');
+    chosenLine.textContent = keepLastWords(text);
+  }
+
+  // A short conversation: ask, listen to the answer, then go to the suggestions that fit it.
+  function renderAskDialog(group) {
+    const dialog = recommendations.dialog;
+    chosenLine.hidden = true;
+    dialogArea.hidden = false;
+
+    const steps = element('ol', 'dialog-steps');
+    const stepItems = group.items.map((id, index) => {
+      const item = element('li', '', recommendations.cards[id].title);
+      item.prepend(element('span', 'dialog-step-number', String(index + 1)));
+      return item;
+    });
+    steps.append(...stepItems);
+    const markStep = current => stepItems.forEach((item, index) => {
+      item.classList.toggle('is-done', index < current);
+      if (index === current) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+
+    // New lines in the conversation are read out as they appear.
+    const thread = element('div', 'dialog-thread');
+    thread.setAttribute('aria-live', 'polite');
+    const bubble = (who, text, kind) => {
+      const line = element('p', `dialog-bubble ${kind}`);
+      line.append(element('span', 'dialog-speaker', who), element('span', 'dialog-text', text));
+      return line;
+    };
+    thread.append(bubble(dialog.askLabel, dialog.question, 'from-you'));
+
+    const replies = element('fieldset', 'dialog-replies');
+    replies.append(element('legend', 'dialog-prompt', dialog.prompt));
+    const replyRow = element('div', 'dialog-reply-buttons');
+    Object.entries(dialog.replies).forEach(([key, reply]) => {
+      const button = element('button', 'btn btn-secondary', reply.text);
+      button.type = 'button';
+      button.addEventListener('click', () => answer(key));
+      replyRow.append(button);
+    });
+    replies.append(replyRow);
+
+    function answer(key) {
+      const reply = dialog.replies[key];
+      replies.remove();
+      markStep(2);
+      thread.append(bubble(dialog.replyLabel, reply.text, 'from-them'), bubble(dialog.askLabel, reply.response, 'from-you'));
+      const decide = element('div', 'dialog-decide');
+      decide.append(element('p', 'mb-0', dialog.decide));
+      const next = element('button', 'btn btn-primary', reply.next);
+      next.type = 'button';
+      next.addEventListener('click', () => {
+        // Switch the preference above to the answer, as a learner would.
+        const input = inputs.find(item => item.value === reply.target);
+        input.checked = true;
+        showSuggestions(reply.target);
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      });
+      const again = element('button', 'btn btn-link dialog-again', dialog.restart);
+      again.type = 'button';
+      again.addEventListener('click', () => {
+        renderAskDialog(group);
+        dialogArea.querySelector('.dialog-reply-buttons button').focus();
+      });
+      decide.append(next, again);
+      dialogArea.append(decide);
+      next.focus({ preventScroll: true });
+    }
+
+    markStep(0);
+    dialogArea.replaceChildren(steps, thread, replies);
   }
 
   // Show the whole set of cards, keeping as much of the section above it as fits.
