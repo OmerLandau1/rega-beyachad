@@ -3,6 +3,16 @@ const find = (selector) => document.querySelector(selector);
 // Bind the last two words with a non-breaking space, so a line never ends with a single word.
 const keepLastWords = text => String(text).replace(/ ([^ ]+)$/, '\u00a0$1');
 
+// The same rule for text written in the page itself: bind the last two words of every text block.
+function bindLastWords(root) {
+  root.querySelectorAll('h1, h2, h3, h4, h5, p, li, blockquote, label, legend, a, button, span').forEach(block => {
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    let last;
+    while (walker.nextNode()) if (walker.currentNode.data.trim()) last = walker.currentNode;
+    if (last) last.data = last.data.replace(/ +([^ ]+\s*)$/, '\u00a0$1');
+  });
+}
+
 function element(tag, className = '', text = '') {
   const node = document.createElement(tag);
   node.className = className;
@@ -233,37 +243,48 @@ function renderFaq({ items }) {
   showCard(0, false);
 }
 
-// A flip card: the front shows the activity and its duration, the back the explanation and an opening sentence.
+// The steps are listed on the right, each with its label, title and short explanation.
+// The box on the left shows the chosen step: its picture and what can be said.
+// The first step is open on arrival, and choosing another step only changes the box.
 function setupAsking({ steps }) {
   function scene(asset, className) {
     return Object.assign(element('img', className), { ...asset, alt: '', loading: 'lazy' });
   }
 
   const list = find('#asking-steps');
-  let active = -1;
+  const panel = find('#asking-panel');
   const controls = steps.map(({ title, body, quote, image }, index) => {
     const item = element('li');
-    const button = element('button', 'btn btn-secondary asking-step');
+    const button = element('button', 'asking-step');
     button.type = 'button';
-    button.append(element('span', 'asking-number', formatStepNumber(index + 1)), element('strong', '', title));
+    button.append(
+      element('span', 'asking-chip', `שלב ${index + 1}`),
+      element('span', 'asking-step-title', title),
+      element('span', 'asking-step-body', body)
+    );
     const detail = element('div', 'asking-detail');
     detail.id = `asking-detail-${index + 1}`;
-    detail.hidden = true;
-    detail.append(scene(image, 'asking-media'), element('p', '', body), element('blockquote', '', quote));
+    detail.setAttribute('role', 'region');
+    detail.setAttribute('aria-label', title);
+    const saying = element('p', 'asking-saying');
+    saying.append(element('strong', '', 'אפשר לומר: '), element('q', '', quote));
+    detail.append(scene(image, 'asking-media'), saying);
     button.setAttribute('aria-controls', detail.id);
-    button.setAttribute('aria-expanded', 'false');
-    button.addEventListener('click', () => {
-      active = active === index ? -1 : index;
-      controls.forEach(({ button, detail }, position) => {
-        const selected = position === active;
-        button.setAttribute('aria-expanded', String(selected));
-        detail.hidden = !selected;
-      });
-    });
-    item.append(button, detail);
+    button.addEventListener('click', () => show(index));
+    item.append(button);
     list.append(item);
+    panel.append(detail);
     return { button, detail };
   });
+
+  function show(active) {
+    controls.forEach(({ button, detail }, position) => {
+      const selected = position === active;
+      button.setAttribute('aria-expanded', String(selected));
+      detail.hidden = !selected;
+    });
+  }
+  show(0);
 }
 
 function setupMatch({ recommendations }, setActivity) {
@@ -281,15 +302,22 @@ function setupMatch({ recommendations }, setActivity) {
     previous.disabled = index === 0;
     next.disabled = index === cards.length - 1;
     [...dots.children].forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
-    position.textContent = `${formatStepNumber(index + 1)} מתוך ${formatStepNumber(cards.length)}`;
+    position.textContent = keepLastWords(`${formatStepNumber(index + 1)} מתוך ${formatStepNumber(cards.length)}`);
     setActivity(names[index]);
     if (announce) status.textContent = `${names[index]}. ${position.textContent}`;
   }
 
+  // A carousel, not a scrolling strip: the row is moved only by the arrows, the dots,
+  // a swipe, or a click on the card that peeks from the side.
+  function align(behavior) {
+    const offset = cards[current].getBoundingClientRect().right - track.getBoundingClientRect().right;
+    track.scrollBy({ left: offset, behavior });
+  }
+
   function move(index) {
-    const offset = cards[index].getBoundingClientRect().right - track.getBoundingClientRect().right;
-    track.scrollBy({ left: offset, behavior: 'instant' });
+    if (index < 0 || index >= cards.length || index === current) return;
     select(index);
+    align(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
   }
 
   function showGroup(value) {
@@ -303,9 +331,13 @@ function setupMatch({ recommendations }, setActivity) {
         element('blockquote', '', item.first_step), element('h4', '', recommendations.stopLabel),
         element('p', '', item.stop)
       );
+      card.addEventListener('click', () => {
+        if (!suppressClick) move(cards.indexOf(card));
+      });
       return card;
     });
     track.replaceChildren(...cards);
+    track.style.setProperty('--card-count', cards.length);
     dots.replaceChildren(...items.map(({ title }, index) => {
       const dot = element('button', 'match-dot');
       dot.type = 'button';
@@ -317,12 +349,25 @@ function setupMatch({ recommendations }, setActivity) {
     select(0, false);
   }
 
-  track.addEventListener('scroll', () => {
-    const right = track.getBoundingClientRect().right;
-    const distances = cards.map(card => Math.abs(right - card.getBoundingClientRect().right));
-    const index = distances.indexOf(Math.min(...distances));
-    if (current !== index) select(index);
-  }, { passive: true });
+  // Swipe: dragging toward the right brings the next card (it waits on the left side in Hebrew).
+  let swipe;
+  let suppressClick = false;
+  track.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (event.isPrimary) swipe = { x: event.clientX, y: event.clientY };
+  });
+  track.addEventListener('pointerup', event => {
+    if (!swipe) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = undefined;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    suppressClick = true;
+    move(current + (dx > 0 ? 1 : -1));
+  });
+  track.addEventListener('pointercancel', () => { swipe = undefined; });
+  // Keep the current card in place when the width changes.
+  new ResizeObserver(() => { if (cards) align('instant'); }).observe(track);
   previous.addEventListener('click', () => move(current - 1));
   next.addEventListener('click', () => move(current + 1));
   preferences.forEach(input => input.addEventListener('change', () => showGroup(input.value)));
@@ -344,7 +389,7 @@ function setupTimer({ timer }) {
   let elapsed = 0;
   let startedAt;
   let interval;
-  let autoStart;
+  let waitingForSection = true;
 
   function paint() {
     const value = Math.min(duration, elapsed + (startedAt === undefined ? 0 : performance.now() - startedAt));
@@ -365,12 +410,12 @@ function setupTimer({ timer }) {
     recovery.hidden = false;
     resume.hidden = !canResume;
     if (focusWasOnAction) (canResume ? resume : restart).focus({ preventScroll: true });
-    status.textContent = message;
+    status.textContent = keepLastWords(message);
     paint();
   }
 
   function start(reset = false) {
-    autoStart?.disconnect();
+    waitingForSection = false;
     clearInterval(interval);
     if (reset) elapsed = 0;
     startedAt = performance.now();
@@ -380,7 +425,7 @@ function setupTimer({ timer }) {
     actions.hidden = false;
     recovery.hidden = true;
     resume.hidden = true;
-    status.textContent = 'הטיימר פועל';
+    status.textContent = keepLastWords('הטיימר פועל');
     if (focusWasOnRecovery) stop.focus({ preventScroll: true });
     paint();
     interval = setInterval(paint, 200);
@@ -394,15 +439,11 @@ function setupTimer({ timer }) {
   restart.addEventListener('click', () => start(true));
   resume.addEventListener('click', () => start());
 
-  if ('IntersectionObserver' in window) {
-    autoStart = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) start();
-    }, { threshold: .5 });
-    autoStart.observe(ring);
-  } else {
-    recovery.hidden = false;
-    status.textContent = 'לחצו על ״להפעיל מחדש״ כדי להתחיל.';
-  }
+  // The clock starts once, when "אפשר לעצור" becomes the current item in the navigation,
+  // whether the learner scrolled there or followed the menu link.
+  document.addEventListener('section:current', event => {
+    if (waitingForSection && event.detail === 'pause') start();
+  });
 
   return name => { find('#timer-activity').textContent = keepLastWords(name); };
 }
@@ -416,58 +457,74 @@ function setupHeaderOffset() {
   new ResizeObserver(syncHeaderOffset).observe(header);
 }
 
+// "How to offer": one step at a time. The steps advance by themselves while the section is on screen,
+// and pause while keyboard focus is inside them. The bars below jump to a step and stop the
+// automatic change; the button beside them stops or restarts it.
 function setupInvitationStory() {
   const story = find('#invitation-story');
-  const stage = story.querySelector('.invitation-story-stage');
   const steps = [...story.querySelectorAll('.invitation-step')];
-  const indicators = [...story.querySelector('.invitation-story-progress').children];
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 620px)');
-  const header = find('.site-header');
-  let active = -1;
-  let stickyTop = 0;
-  let stepDistance = 1;
-  let frame;
+  const progress = story.querySelector('.invitation-story-progress');
+  const toggle = find('#invitation-autoplay');
+  const delay = 4500;
+  let active = 0;
+  let timer;
+  let inView = false;
+  let held = false;
+  let playing = true;
 
-  function updateStep() {
-    frame = undefined;
-    if (!story.classList.contains('is-scrolly')) return;
-    const distance = stickyTop - story.getBoundingClientRect().top;
-    const next = Math.max(0, Math.min(steps.length - 1, Math.floor(distance / stepDistance)));
-    if (next === active) return;
-    active = next;
-    steps.forEach((step, index) => {
-      step.classList.toggle('is-current', index === active);
-      indicators[index].classList.toggle('is-current', index === active);
+  const dots = steps.map((step, index) => {
+    const dot = element('button', 'invitation-dot');
+    dot.type = 'button';
+    dot.setAttribute('aria-label', `שלב ${index + 1} מתוך ${steps.length}`);
+    dot.addEventListener('click', () => {
+      setPlaying(false);
+      show(index);
     });
+    progress.append(dot);
+    return dot;
+  });
+
+  function show(index) {
+    active = index;
+    steps.forEach((step, position) => {
+      step.classList.toggle('is-current', position === index);
+      step.inert = position !== index;
+    });
+    dots.forEach((dot, position) => dot.setAttribute('aria-current', String(position === index)));
   }
 
-  function syncLayout() {
-    story.classList.toggle('is-scrolly', motion.matches);
-    if (!motion.matches) return;
-
-    const headerHeight = header.offsetHeight;
-    const available = innerHeight - headerHeight;
-    const stageHeight = stage.offsetHeight;
-    if (stageHeight + 32 > available) {
-      story.classList.remove('is-scrolly');
-      return;
-    }
-
-    stickyTop = headerHeight + (available - stageHeight) / 2;
-    stepDistance = Math.max(155, available * .34);
-    story.style.setProperty('--invitation-sticky-top', `${stickyTop}px`);
-    story.style.setProperty('--invitation-scroll-length', `${stepDistance * steps.length}px`);
-    updateStep();
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing || !inView || held) return;
+    timer = setTimeout(() => {
+      show((active + 1) % steps.length);
+      schedule();
+    }, delay);
   }
 
-  window.addEventListener('scroll', () => {
-    if (frame === undefined && story.classList.contains('is-scrolly')) frame = requestAnimationFrame(updateStep);
-  }, { passive: true });
-  window.addEventListener('resize', syncLayout);
-  motion.addEventListener('change', syncLayout);
-  document.fonts?.ready.then(syncLayout);
-  new ResizeObserver(syncLayout).observe(header);
-  syncLayout();
+  function setPlaying(value) {
+    playing = value;
+    toggle.setAttribute('aria-label', playing ? 'עצירת המעבר האוטומטי' : 'הפעלת המעבר האוטומטי');
+    // SVG elements have no hidden property, so set the attribute itself.
+    toggle.querySelector('.icon-pause').toggleAttribute('hidden', !playing);
+    toggle.querySelector('.icon-play').toggleAttribute('hidden', playing);
+    schedule();
+  }
+
+  toggle.addEventListener('click', () => setPlaying(!playing));
+  const hold = value => () => { held = value; schedule(); };
+  const stage = story.querySelector('.invitation-story-steps');
+  stage.addEventListener('focusin', hold(true));
+  stage.addEventListener('focusout', hold(false));
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      schedule();
+    }, { threshold: .3 }).observe(stage);
+  }
+
+  show(0);
+  setPlaying(playing);
 }
 
 function buildPracticeQuestion(id, question, { ui }) {
@@ -508,7 +565,7 @@ function buildPracticeQuestion(id, question, { ui }) {
   const media = element('img', 'practice-media');
   Object.assign(media, { src: question.illustration, alt: '', loading: 'lazy', decoding: 'async' });
   card.append(heading, media, copy);
-  return { id, question, card, title, controls, shown: null };
+  return { id, question, card, title, controls, shown: null, retried: false };
 }
 
 function gradePracticeAnswer(question, answers) {
@@ -539,7 +596,6 @@ function setupPractice(content) {
   const finish = find('#practice-finish');
   const finishHelp = find('#practice-finish-help');
   const finishProgress = find('#practice-finish-progress');
-  const retry = find('#practice-retry');
   const feedbackRow = find('#feedback');
   const completion = find('#practice-completion');
   const items = Object.entries(practice.cases).map(([id, question]) => buildPracticeQuestion(id, question, content));
@@ -573,9 +629,7 @@ function setupPractice(content) {
     finishHelp.hidden = allAnswered;
     finish.disabled = !allAnswered;
     finish.hidden = completed;
-    finishProgress.textContent = practice.finishProgress.replace('{current}', formatStepNumber(results.size)).replace('{total}', formatStepNumber(items.length));
-    const state = results.get(items[current].id)?.state;
-    retry.hidden = completed || (state !== 'incorrect' && state !== 'partial');
+    finishProgress.textContent = keepLastWords(practice.finishProgress.replace('{current}', formatStepNumber(results.size)).replace('{total}', formatStepNumber(items.length)));
   }
 
   function showQuestion(index, moveFocus = true) {
@@ -585,7 +639,7 @@ function setupPractice(content) {
       card.classList.toggle('is-current', position === index);
       card.inert = position !== index;
     });
-    progress.textContent = practice.progress.replace('{current}', formatStepNumber(index + 1)).replace('{total}', formatStepNumber(items.length));
+    progress.textContent = keepLastWords(practice.progress.replace('{current}', formatStepNumber(index + 1)).replace('{total}', formatStepNumber(items.length)));
     renderFeedback(items[index]);
     updateControls();
     if (moveFocus) {
@@ -605,7 +659,7 @@ function setupPractice(content) {
     controls.forEach(input => setInvalid(input, false));
   }
 
-  // Keep checked answers fixed until the learner starts a retry.
+  // Keep the final answer fixed once it is checked.
   function lockAnswer({ card, controls }) {
     controls.forEach(input => {
       if (input.type === 'text') input.readOnly = true;
@@ -614,8 +668,11 @@ function setupPractice(content) {
     card.classList.add('is-locked');
   }
 
+  // Each question has one more try: a first wrong or partial answer only says to try again,
+  // and stays open. The second checked answer is final and is the one that counts.
   function checkCurrentAnswer() {
-    const { id, question, controls } = items[current];
+    const item = items[current];
+    const { id, question, controls } = item;
     const answers = controls
       .filter(input => input.type === 'text' || input.checked)
       .map(input => input.value.trim())
@@ -623,10 +680,12 @@ function setupPractice(content) {
     const state = gradePracticeAnswer(question, answers);
     const invalid = state === 'empty' || state === 'invalid';
     controls.forEach(input => setInvalid(input, invalid));
-    const message = state === 'empty' ? practice.empty : question[state];
-    items[current].shown = { state, message };
-    renderFeedback(items[current]);
-    if (!invalid) {
+    const firstMiss = (state === 'incorrect' || state === 'partial') && !item.retried;
+    if (firstMiss) item.retried = true;
+    const message = state === 'empty' ? practice.empty : firstMiss ? practice.tryAgain : question[state];
+    item.shown = { state, message };
+    renderFeedback(item);
+    if (!invalid && !firstMiss) {
       results.set(id, {
         id, state, answers, answerCount: question.answer.length,
         // Reporting details for the LMS (js/scorm.js); grading does not use them.
@@ -635,7 +694,7 @@ function setupPractice(content) {
         correctAnswers: question.answer,
         checkedAt: new Date()
       });
-      lockAnswer(items[current]);
+      lockAnswer(item);
     }
 
     updateControls();
@@ -663,20 +722,6 @@ function setupPractice(content) {
     history.pushState(null, '', '#practice');
     sectionLanding('#practice').scrollIntoView({ block: 'start' });
   }));
-
-  retry.addEventListener('click', () => {
-    const item = items[current];
-    results.delete(item.id);
-    clearFeedback(item);
-    item.card.classList.remove('is-locked');
-    item.controls.forEach(input => {
-      input.readOnly = false;
-      input.disabled = false;
-    });
-    (item.controls.find(input => input.checked) || item.controls[0]).focus();
-    status.textContent = '';
-    updateControls();
-  });
 
   previous.addEventListener('click', () => showQuestion(current - 1));
   next.addEventListener('click', () => {
@@ -828,6 +873,7 @@ navigation.addEventListener('show.bs.offcanvas', () => menuToggle.setAttribute('
 navigation.addEventListener('hidden.bs.offcanvas', () => menuToggle.setAttribute('aria-expanded', 'false'));
 // Track the section at the reading line, and reflect it in the navigation.
 let scrollUpdatePending = false;
+let currentSection;
 function updateActiveNavigation() {
   scrollUpdatePending = false;
   if (find('#main-content').hidden) return;
@@ -838,6 +884,10 @@ function updateActiveNavigation() {
   let current = sections[0].id;
   sections.forEach(section => { if (section.getBoundingClientRect().top <= readingLine) current = section.id; });
   if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2) current = 'summary';
+  if (current !== currentSection) {
+    currentSection = current;
+    document.dispatchEvent(new CustomEvent('section:current', { detail: current }));
+  }
   navLinks.forEach(link => {
     if (link.hash === '#' + current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -849,28 +899,51 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', updateActiveNavigation);
 
 function setupScrollReveal() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
 
+  // The main blocks of every section. With reduced motion the CSS keeps only the fade.
   const blocks = document.querySelectorAll([
-    'main > .section-spacing:not(#invitation) .section-heading > :is(h2, p)',
-    '#asking .asking-steps > li',
-    '.preference-hint',
+    'main > .section-spacing .section-heading > :is(h2, p)',
+    '.preference-hint', '.preference-options', '.recommendation-panel',
+    '#asking .asking-layout',
+    '.invitation-story-steps', '.invitation-story-controls',
+    '.stop-panel',
+    '.faq-gallery',
     '.practice-carousel',
-    '.summary-panel'
+    '.summary-copy > :is(h2, p)', '.summary-steps > li', '.finish-row'
   ].join(', '));
 
-  const entryInset = 84;
+  // A block appears once it is well inside the screen (its top above the lowest fifth),
+  // so the effect is seen rather than finished below the fold.
+  // Each block appears once, the first time it is reached.
+  const reveal = target => {
+    target.classList.remove('is-awaiting-scroll');
+    observer.unobserve(target);
+  };
   const observer = new IntersectionObserver(entries => {
-    entries.forEach(({ target, intersectionRatio }) => {
-      if (intersectionRatio < .12) return;
-      target.classList.remove('is-awaiting-scroll');
-      observer.unobserve(target);
-    });
-  }, { rootMargin: `0px 0px -${entryInset}px 0px`, threshold: .12 });
+    entries.forEach(({ target, isIntersecting }) => { if (isIntersecting) reveal(target); });
+  }, { rootMargin: '0px 0px -20% 0px' });
+  // When scrolling stops (after a menu jump, or at the end of the page), show whatever is on screen.
+  let settle;
+  window.addEventListener('scroll', () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      document.querySelectorAll('.is-awaiting-scroll').forEach(block => {
+        const { top, bottom } = block.getBoundingClientRect();
+        if (top < innerHeight - 8 && bottom > 0) reveal(block);
+      });
+    }, 160);
+  }, { passive: true });
 
   blocks.forEach(block => {
     if (block.matches(':focus-within')) return;
-    if (block.getClientRects().length && block.getBoundingClientRect().top < innerHeight - entryInset) return;
+    // A block already on screen when the page opens (a refresh or a link to a section lands
+    // there directly) plays at once; the others wait until they are scrolled to.
+    const { top, bottom } = block.getBoundingClientRect();
+    if (block.getClientRects().length && top < innerHeight && bottom > 0) {
+      block.classList.add('scroll-reveal');
+      return;
+    }
     block.classList.add('scroll-reveal', 'is-awaiting-scroll');
     block.addEventListener('focusin', () => {
       block.classList.remove('scroll-reveal', 'is-awaiting-scroll');
@@ -903,6 +976,7 @@ async function initialize() {
   document.querySelectorAll('[data-copy]').forEach(node => {
     node.textContent = keepLastWords(node.dataset.copy.split('.').reduce((value, key) => value[key], content));
   });
+  bindLastWords(document.body);
   setupHeaderOffset();
   renderFaq(content.faq);
   setupAsking(content.asking);

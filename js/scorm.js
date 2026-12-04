@@ -72,7 +72,7 @@
     const message = !isConnected ? texts.outside : isReviewMode ? texts.review : '';
     const headerMessage = document.getElementById('header-message');
     if (headerMessage) headerMessage.hidden = Boolean(message);
-    notice.textContent = message;
+    notice.textContent = message ? keepLastWords(message) : '';
     notice.hidden = !message;
   }
 
@@ -201,7 +201,7 @@
     const message = !isConnected ? texts.notSavedOutside
       : isReviewMode ? texts.notSavedReview
       : saved ? texts.saved : texts.saveFailed;
-    if (message) completion.textContent = `${completion.textContent} ${message}`;
+    if (message) completion.textContent = keepLastWords(`${completion.textContent} ${message}`);
   }
 
   // The practice announces a finished attempt; report it once and tell the learner the result.

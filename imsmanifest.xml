@@ -41,7 +41,6 @@
       <file href="data/content.local.js"/>
       <file href="assets/logo-01-leaf.png"/>
       <file href="assets/illustrations/hero-warm-conversation.png"/>
-      <file href="assets/illustrations/room/walking.png"/>
       <file href="assets/illustrations/room/seating.png"/>
       <file href="assets/illustrations/practice/shared-album.png"/>
       <file href="assets/illustrations/practice/quiet-seat.png"/>
@@ -63,8 +62,10 @@
       <file href="assets/illustrations/situations/02-noise.webp"/>
       <file href="assets/illustrations/situations/04-hearing-vision.webp"/>
       <file href="assets/illustrations/situations/05-fatigue.webp"/>
-      <file href="assets/fonts/Heebo.ttf"/>
-      <file href="assets/fonts/Heebo-OFL.txt"/>
+      <file href="assets/fonts/Rubik.ttf"/>
+      <file href="assets/fonts/Rubik-OFL.txt"/>
+      <file href="assets/fonts/Assistant.ttf"/>
+      <file href="assets/fonts/Assistant-OFL.txt"/>
     </resource>
   </resources>
 

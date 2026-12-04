@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="רגע ביחד - יחידת למידה קצרה למלווים במרפאות החוץ לבחירת פעילות מתאימה בזמן המתנה.">
+  <meta name="description" content="רגע ביחד - יחידת למידה קצרה לבחירת פעילות מתאימה בזמן ההמתנה במרפאות החוץ.">
   <meta name="theme-color" content="#F8F6EF">
   <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
   <link rel="icon" type="image/png" href="assets/logo-01-leaf.png">
   <link href="css/bootstrap.rtl.min.css" rel="stylesheet">
-  <link id="site-styles" rel="stylesheet" href="css/style.css?v=81">
+  <link id="site-styles" rel="stylesheet" href="css/style.css?v=99">
   <script>
     // Fresh CSS on local previews; a stable version remains cacheable in production.
     if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
@@ -18,7 +18,7 @@
   <script src="js/bootstrap.bundle.js" defer></script>
   <script src="SCORM_API_wrapper.js" defer></script>
   <script src="js/scorm.js" defer></script>
-  <script src="js/script.js?v=68" defer></script>
+  <script src="js/script.js?v=83" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">דילוג לתוכן המרכזי</a>
@@ -79,7 +79,10 @@
           </div>
           <img class="section-illustration asking-illustration" src="assets/illustrations/room/seating.png" width="1774" height="887" alt="" loading="lazy">
         </div>
-        <ol id="asking-steps" class="asking-steps"></ol>
+        <div class="asking-layout">
+          <ol id="asking-steps" class="asking-steps"></ol>
+          <div id="asking-panel" class="asking-panel"></div>
+        </div>
       </div>
     </section>
 
@@ -133,14 +136,14 @@
                   <div class="invitation-message">
                     <img class="invitation-avatar" src="assets/illustrations/chat-companion.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble">
-                      <span class="invitation-speaker">מלווה</span>
-                      <p>תרצה להסתכל איתי בתמונה אחת?</p>
+                      <span class="invitation-speaker">אתם</span>
+                      <p>רוצה להסתכל איתי בתמונה אחת?</p>
                     </div>
                   </div>
                   <div class="invitation-message invitation-message-reply">
                     <img class="invitation-avatar" src="assets/illustrations/chat-older-man.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble invitation-reply">
-                      <span class="invitation-speaker">מטופל</span>
+                      <span class="invitation-speaker">התשובה</span>
                       <p>אולי. אני קצת עייף עכשיו.</p>
                     </div>
                   </div>
@@ -156,14 +159,14 @@
                   <div class="invitation-message">
                     <img class="invitation-avatar" src="assets/illustrations/chat-companion.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble">
-                      <span class="invitation-speaker">מלווה</span>
-                      <p>אם אתה מעדיף, אפשר גם לנוח בשקט.</p>
+                      <span class="invitation-speaker">אתם</span>
+                      <p>ואם עדיף לך, אפשר גם לנוח בשקט.</p>
                     </div>
                   </div>
                   <div class="invitation-message invitation-message-reply">
                     <img class="invitation-avatar" src="assets/illustrations/chat-older-man.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble invitation-reply">
-                      <span class="invitation-speaker">מטופל</span>
+                      <span class="invitation-speaker">התשובה</span>
                       <p>אולי רק תמונה אחת, כל עוד לא קראו לנו.</p>
                     </div>
                   </div>
@@ -178,21 +181,27 @@
                   <div class="invitation-message">
                     <img class="invitation-avatar" src="assets/illustrations/chat-companion.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble">
-                      <span class="invitation-speaker">מלווה</span>
+                      <span class="invitation-speaker">אתם</span>
                       <blockquote data-copy="invitation.example"></blockquote>
                     </div>
                   </div>
                   <div class="invitation-message invitation-message-reply">
                     <img class="invitation-avatar" src="assets/illustrations/chat-older-man.png" width="64" height="64" alt="" loading="lazy">
                     <div class="invitation-bubble invitation-reply">
-                      <span class="invitation-speaker">מטופל</span>
+                      <span class="invitation-speaker">התשובה</span>
                       <p>כן, אשמח להסתכל איתך בתמונה אחת.</p>
                     </div>
                   </div>
                 </div>
               </article>
             </div>
-            <div class="invitation-story-progress" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="invitation-story-controls">
+              <div class="invitation-story-progress" role="group" aria-label="מעבר בין השלבים"></div>
+              <button class="invitation-autoplay" id="invitation-autoplay" type="button">
+                <svg class="icon-pause" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg>
+                <svg class="icon-play" viewBox="0 0 14 14" aria-hidden="true" hidden><path d="M12 7 3 12.5V1.5z"/></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -261,7 +270,6 @@
             <p id="practice-feedback" class="practice-feedback is-empty" tabindex="-1"><span class="feedback-sizer" aria-hidden="true"></span><span class="feedback-message"></span></p>
             <button id="practice-next" class="btn btn-primary practice-next" type="button" data-copy="practice.check"></button>
           </div>
-          <button id="practice-retry" class="btn btn-secondary" type="button" data-copy="practice.retry" hidden></button>
         </div>
         <p id="practice-status" class="visually-hidden" role="status"></p>
       </div>
@@ -280,7 +288,6 @@
               <li><h3 data-copy="summary.activityTitle"></h3><p data-copy="summary.activity"></p></li>
               <li><h3 data-copy="summary.stopTitle"></h3><p data-copy="summary.stop"></p></li>
             </ol>
-            <img class="section-illustration summary-illustration" src="assets/illustrations/room/walking.png" width="1307" height="1203" alt="" loading="lazy">
           </div>
           <div class="finish-row">
             <button id="practice-finish" class="btn btn-primary" type="button" data-copy="practice.finish" disabled></button>
@@ -319,7 +326,7 @@
   <footer class="site-footer py-4">
     <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
       <span class="fw-bold">רגע ביחד</span>
-      <span class="small">פרויקט לימודי · קורס תכנות 3</span>
+      <span class="small">© 2026 רגע ביחד · פרויקט לימודי, קורס תכנות 3. כל הזכויות שמורות.</span>
       <a class="small" href="#home">חזרה לראש העמוד</a>
     </div>
   </footer>
