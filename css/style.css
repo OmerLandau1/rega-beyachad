@@ -1018,3 +1018,10 @@ legend { float: none; width: auto; }
 
 /* LMS notice: shown when answers and score will not be saved (outside the LMS or in review mode). */
 .lms-notice { margin: 0; padding: .5rem 1rem; background: var(--color-warning-background); border-block-start: 1px solid var(--color-warning-divider); color: var(--color-warning); text-align: center; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+/* Returning learner: what was kept, under the header. */
+.resume-notice { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .45rem 1rem; background: var(--color-accent); border-block-start: 1px solid var(--color-warning-divider); color: var(--color-primary); }
+.resume-notice[hidden] { display: none; }
+.resume-notice p { margin: 0; text-align: center; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+.resume-close { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -.4rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.5rem; line-height: 1; }
+.resume-close:hover { background: rgb(0 0 0 / .06); }
+.resume-close:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }

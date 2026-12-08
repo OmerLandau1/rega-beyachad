@@ -8,7 +8,7 @@
   <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
   <link rel="icon" type="image/png" href="assets/logo-01-leaf.png">
   <link href="css/bootstrap.rtl.min.css" rel="stylesheet">
-  <link id="site-styles" rel="stylesheet" href="css/style.css?v=106">
+  <link id="site-styles" rel="stylesheet" href="css/style.css?v=107">
   <script>
     // Fresh CSS on local previews; a stable version remains cacheable in production.
     if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
@@ -18,13 +18,18 @@
   <script src="js/bootstrap.bundle.js" defer></script>
   <script src="SCORM_API_wrapper.js" defer></script>
   <script src="js/scorm.js" defer></script>
-  <script src="js/script.js?v=83" defer></script>
+  <script src="js/progress.js" defer></script>
+  <script src="js/script.js?v=84" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">דילוג לתוכן המרכזי</a>
   <header class="site-header">
     <p id="header-message" class="header-message">רגעים קטנים יוצרים קשר גדול</p>
     <p id="lms-notice" class="lms-notice" role="status" hidden></p>
+    <div id="resume-notice" class="resume-notice" role="status" hidden>
+      <p id="resume-message"></p>
+      <button class="resume-close" type="button" aria-label="סגירת ההודעה"><span aria-hidden="true">×</span></button>
+    </div>
     <nav class="navbar navbar-expand-lg container" aria-label="ניווט ראשי">
       <a class="navbar-brand" href="#home"><img src="assets/logo-01-leaf.png" width="656" height="599" alt="רגע ביחד"></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="פתיחת תפריט ניווט">

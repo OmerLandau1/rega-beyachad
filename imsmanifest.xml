@@ -36,6 +36,7 @@
       <file href="css/style.css"/>
       <file href="js/bootstrap.bundle.js"/>
       <file href="js/scorm.js"/>
+      <file href="js/progress.js"/>
       <file href="js/script.js"/>
       <file href="data/content.json"/>
       <file href="data/content.local.js"/>
