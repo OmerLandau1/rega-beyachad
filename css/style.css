@@ -896,9 +896,14 @@ legend { float: none; width: auto; }
   .feedback-submit { inline-size: 100%; }
 }
 
-.site-footer { background: var(--color-background); color: var(--color-text); text-align: center; }
+.site-footer { background: var(--color-primary); color: var(--color-on-primary); text-align: center; }
 .site-footer .fw-bold { font-family: var(--font-heading); }
 .site-footer a { color: inherit; }
+.site-footer a:hover { color: var(--color-accent); }
+.footer-credits { margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid rgb(255 255 255 / 22%); opacity: .9; }
+.footer-credits a { text-decoration: underline; text-underline-offset: 2px; }
+.footer-credits .credit { display: inline-block; }
+.site-footer a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .text-muted { color: var(--color-text) !important; }
 .skip-link { position: fixed; top: -100px; right: 10px; background: var(--color-background); z-index: 1100; padding: .75rem 1rem; border: 2px solid var(--color-primary); }
 .skip-link:focus { top: 10px; }

@@ -1,3 +1,0 @@
-﻿from pathlib import Path
-p=Path('css/style.css');s=p.read_text(encoding='utf-8').replace('#recommendation-title { min-height: 2.8em;', '#recommendation-title { min-height: 1.4em;',1).replace('#recommendation-text { min-height: 5.1em;', '#recommendation-text { min-height: 3.4em;',1).replace('min-height: 3em; }','min-height: 3.4em; }');p.write_text(s,encoding='utf-8')
-p=Path('js/script.js');s=p.read_text(encoding='utf-8').replace("currentCase === 0 ? 'בחרו תשובה ולחצו על בדיקה.' : 'זהו מציין מקום ללא שאלה לבדיקה. אפשר להמשיך לתצוגת האזור הבא.'", "currentCase === 0 ? (caseOneComplete ? 'התשובה מתאימה. אפשר להמשיך.' : 'בחרו תשובה ולחצו על בדיקה.') : 'תצוגה בלבד — תוכן המקרה טרם הושלם.'");p.write_text(s,encoding='utf-8')
