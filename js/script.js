@@ -39,6 +39,11 @@ function setInvalid(input, invalid) {
 
 const formatStepNumber = number => String(number).padStart(2, '0');
 
+// Autosave (js/progress.js). Without it the page still works, it only forgets on reload.
+const autosave = window.regaProgress || { saved() {}, hasSaved: () => false, register() {}, save() {}, start() {} };
+// A stored position is used only when it still fits the content; otherwise start from the first.
+const savedIndex = (value, length) => (Number.isInteger(value) && value >= 0 && value < length ? value : 0);
+
 function renderFaq({ items }) {
   const gallery = find('#faq-gallery');
   const stage = find('#faq-items');
@@ -177,6 +182,7 @@ function renderFaq({ items }) {
     progress.textContent = `${formatStepNumber(current + 1)} / ${formatStepNumber(total)}`;
     if (announce) status.textContent = `כרטיס ${current + 1} מתוך ${total}. ${items[current].question}`;
     if (moveFocus) cards[current].open.focus({ preventScroll: true });
+    autosave.save();
   }
 
   find('#faq-previous').addEventListener('click', () => showCard(current - 1));
@@ -240,7 +246,8 @@ function renderFaq({ items }) {
     stage.style.removeProperty('--faq-drag');
   }
 
-  showCard(0, false);
+  autosave.register('faq', () => current);
+  showCard(savedIndex(autosave.saved('faq'), cards.length), false);
 }
 
 // The steps are listed on the right, each with its label, title and short explanation.
@@ -277,14 +284,18 @@ function setupAsking({ steps }) {
     return { button, detail };
   });
 
+  let current = 0;
   function show(active) {
+    current = active;
     controls.forEach(({ button, detail }, position) => {
       const selected = position === active;
       button.setAttribute('aria-expanded', String(selected));
       detail.hidden = !selected;
     });
+    autosave.save();
   }
-  show(0);
+  autosave.register('asking', () => current);
+  show(savedIndex(autosave.saved('asking'), controls.length));
 }
 
 function setupMatch({ recommendations }, setActivity) {
@@ -305,6 +316,7 @@ function setupMatch({ recommendations }, setActivity) {
     position.textContent = keepLastWords(`${formatStepNumber(index + 1)} מתוך ${formatStepNumber(cards.length)}`);
     setActivity(names[index]);
     if (announce) status.textContent = `${names[index]}. ${position.textContent}`;
+    autosave.save();
   }
 
   // A carousel, not a scrolling strip: the row is moved only by the arrows, the dots,
@@ -371,7 +383,14 @@ function setupMatch({ recommendations }, setActivity) {
   previous.addEventListener('click', () => move(current - 1));
   next.addEventListener('click', () => move(current + 1));
   preferences.forEach(input => input.addEventListener('change', () => showGroup(input.value)));
-  showGroup(preferences.find(input => input.checked).value);
+  // Restore the saved answer and the suggestion that was on screen.
+  const saved = autosave.saved('match');
+  const savedPreference = preferences.find(input => input.value === saved?.preference);
+  if (savedPreference) savedPreference.checked = true;
+  const preference = preferences.find(input => input.checked).value;
+  autosave.register('match', () => ({ preference: preferences.find(input => input.checked).value, card: current }));
+  showGroup(preference);
+  if (savedPreference) select(savedIndex(saved.card, cards.length), false);
 }
 
 function setupTimer({ timer }) {
@@ -390,6 +409,7 @@ function setupTimer({ timer }) {
   let startedAt;
   let interval;
   let waitingForSection = true;
+  let stoppedBy = null;
 
   function paint() {
     const value = Math.min(duration, elapsed + (startedAt === undefined ? 0 : performance.now() - startedAt));
@@ -400,7 +420,7 @@ function setupTimer({ timer }) {
   }
 
   function pause(message, canResume = true) {
-    elapsed = Math.min(duration, elapsed + performance.now() - startedAt);
+    if (startedAt !== undefined) elapsed = Math.min(duration, elapsed + performance.now() - startedAt);
     startedAt = undefined;
     clearInterval(interval);
     const focusWasOnAction = actions.contains(document.activeElement);
@@ -412,6 +432,7 @@ function setupTimer({ timer }) {
     if (focusWasOnAction) (canResume ? resume : restart).focus({ preventScroll: true });
     status.textContent = keepLastWords(message);
     paint();
+    autosave.save();
   }
 
   function start(reset = false) {
@@ -427,13 +448,17 @@ function setupTimer({ timer }) {
     resume.hidden = true;
     status.textContent = keepLastWords('הטיימר פועל');
     if (focusWasOnRecovery) stop.focus({ preventScroll: true });
+    stoppedBy = null;
     paint();
     interval = setInterval(paint, 200);
+    autosave.save();
   }
 
+  const stoppedMessage = button => `הטיימר נעצר · ${button.textContent}`;
   for (const button of [called, stop]) {
     button.addEventListener('click', () => {
-      pause(`הטיימר נעצר · ${button.textContent}`);
+      stoppedBy = button.id;
+      pause(stoppedMessage(button));
     });
   }
   restart.addEventListener('click', () => start(true));
@@ -444,6 +469,23 @@ function setupTimer({ timer }) {
   document.addEventListener('section:current', event => {
     if (waitingForSection && event.detail === 'pause') start();
   });
+
+  // The saved clock. A clock that was running when the page closed comes back stopped,
+  // so the learner decides whether to continue it.
+  autosave.register('timer', () => ({
+    state: panel.dataset.state,
+    elapsed: Math.round(Math.min(duration, elapsed + (startedAt === undefined ? 0 : performance.now() - startedAt))),
+    stoppedBy
+  }));
+  const saved = autosave.saved('timer');
+  if (saved && ['running', 'paused', 'complete'].includes(saved.state)) {
+    waitingForSection = false;
+    elapsed = Math.min(duration, Math.max(0, Number(saved.elapsed) || 0));
+    const button = [called, stop].find(({ id }) => id === saved.stoppedBy);
+    stoppedBy = saved.state === 'paused' && button ? button.id : null;
+    if (saved.state === 'complete' || elapsed >= duration) pause(timer.complete, false);
+    else pause(button && saved.state === 'paused' ? stoppedMessage(button) : timer.restored);
+  }
 
   return name => { find('#timer-activity').textContent = keepLastWords(name); };
 }
@@ -491,6 +533,7 @@ function setupInvitationStory() {
       step.inert = position !== index;
     });
     dots.forEach((dot, position) => dot.setAttribute('aria-current', String(position === index)));
+    autosave.save();
   }
 
   function schedule() {
@@ -509,6 +552,7 @@ function setupInvitationStory() {
     toggle.querySelector('.icon-pause').toggleAttribute('hidden', !playing);
     toggle.querySelector('.icon-play').toggleAttribute('hidden', playing);
     schedule();
+    autosave.save();
   }
 
   toggle.addEventListener('click', () => setPlaying(!playing));
@@ -523,8 +567,10 @@ function setupInvitationStory() {
     }, { threshold: .3 }).observe(stage);
   }
 
-  show(0);
-  setPlaying(playing);
+  const saved = autosave.saved('story');
+  autosave.register('story', () => ({ step: active, playing }));
+  show(savedIndex(saved?.step, steps.length));
+  setPlaying(saved?.playing !== false);
 }
 
 function buildPracticeQuestion(id, question, { ui }) {
@@ -619,6 +665,33 @@ function setupPractice(content) {
   const results = new Map();
   let current = 0;
   let completed = false;
+  let score = null;
+
+  const readAnswers = ({ controls }) => controls
+    .filter(input => input.type === 'text' || input.checked)
+    .map(input => input.value.trim())
+    .filter(Boolean);
+
+  function writeAnswers({ controls }, answers) {
+    controls.forEach(input => {
+      if (input.type === 'text') input.value = answers[0] || '';
+      else input.checked = answers.includes(input.value);
+    });
+  }
+
+  // A final answer: counted in the score and locked.
+  function recordResult(item, state, answers, checkedAt = new Date()) {
+    const { id, question } = item;
+    results.set(id, {
+      id, state, answers, answerCount: question.answer.length,
+      // Reporting details for the LMS (js/scorm.js); grading does not use them.
+      type: question.type || 'single',
+      optionKeys: Object.keys(question.options || {}),
+      correctAnswers: question.answer,
+      checkedAt
+    });
+    lockAnswer(item);
+  }
 
   function updateControls() {
     previous.disabled = current === 0;
@@ -642,6 +715,7 @@ function setupPractice(content) {
     progress.textContent = keepLastWords(practice.progress.replace('{current}', formatStepNumber(index + 1)).replace('{total}', formatStepNumber(items.length)));
     renderFeedback(items[index]);
     updateControls();
+    saveProgress();
     if (moveFocus) {
       const { title } = items[index];
       title.focus({ preventScroll: true });
@@ -672,11 +746,8 @@ function setupPractice(content) {
   // and stays open. The second checked answer is final and is the one that counts.
   function checkCurrentAnswer() {
     const item = items[current];
-    const { id, question, controls } = item;
-    const answers = controls
-      .filter(input => input.type === 'text' || input.checked)
-      .map(input => input.value.trim())
-      .filter(Boolean);
+    const { question, controls } = item;
+    const answers = readAnswers(item);
     const state = gradePracticeAnswer(question, answers);
     const invalid = state === 'empty' || state === 'invalid';
     controls.forEach(input => setInvalid(input, invalid));
@@ -685,19 +756,10 @@ function setupPractice(content) {
     const message = state === 'empty' ? practice.empty : firstMiss ? practice.tryAgain : question[state];
     item.shown = { state, message };
     renderFeedback(item);
-    if (!invalid && !firstMiss) {
-      results.set(id, {
-        id, state, answers, answerCount: question.answer.length,
-        // Reporting details for the LMS (js/scorm.js); grading does not use them.
-        type: question.type || 'single',
-        optionKeys: Object.keys(question.options || {}),
-        correctAnswers: question.answer,
-        checkedAt: new Date()
-      });
-      lockAnswer(item);
-    }
+    if (!invalid && !firstMiss) recordResult(item, state, answers);
 
     updateControls();
+    autosave.save({ commitNow: results.has(item.id) });
     // Announce the feedback without moving the page; focus stays on the action button.
     status.textContent = `${practice.states[state]}. ${message}${results.size === items.length ? ' ' + practice.ready : ''}`;
   }
@@ -706,7 +768,9 @@ function setupPractice(content) {
     // Before the check, editing clears a "missing answer" or "invalid input" message.
     item.card.addEventListener('input', () => {
       if (!results.has(item.id)) clearFeedback(item);
+      saveProgress();
     });
+    item.card.addEventListener('change', saveProgress);
     item.card.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.target.type !== 'text' || results.has(item.id)) return;
       event.preventDefault();
@@ -744,12 +808,9 @@ function setupPractice(content) {
   finish.addEventListener('click', () => {
     if (results.size !== items.length || completed) return;
     const orderedResults = items.map(({ id }) => results.get(id));
-    const score = calculatePracticeScore(orderedResults);
-    completed = true;
-    updateControls();
-    completion.textContent = keepLastWords(practice.completed.replace('{score}', score));
-    completion.hidden = false;
-    feedbackRow.hidden = false;
+    score = calculatePracticeScore(orderedResults);
+    showCompleted();
+    saveProgress();
     completion.focus();
     // Report the completed attempt before opening the feedback dialog.
     carousel.dispatchEvent(new CustomEvent('practice:completed', {
@@ -759,7 +820,59 @@ function setupPractice(content) {
     bootstrap.Modal.getOrCreateInstance(find('#feedback-modal')).show(find('#feedback-trigger'));
   });
 
-  showQuestion(0, false);
+  function showCompleted() {
+    completed = true;
+    updateControls();
+    completion.textContent = keepLastWords(practice.completed.replace('{score}', score));
+    completion.hidden = false;
+    feedbackRow.hidden = false;
+  }
+
+  // Saved per question: the answer on screen, whether the extra try was used, whether the answer
+  // is final, and which feedback was showing. The grade is worked out again from the answer.
+  function saveProgress() { autosave.save(); }
+  autosave.register('practice', () => ({
+    current,
+    completed,
+    items: Object.fromEntries(items.map(item => [item.id, {
+      answers: readAnswers(item),
+      retried: item.retried,
+      final: results.has(item.id),
+      shown: item.shown ? item.shown.state : null,
+      checkedAt: results.get(item.id)?.checkedAt.getTime()
+    }]))
+  }));
+
+  // Restore a saved practice. A finished practice comes back finished and locked:
+  // the score is shown again, and nothing is reported to the LMS a second time.
+  const saved = autosave.saved('practice');
+  if (saved && saved.items) {
+    items.forEach(item => {
+      const entry = saved.items[item.id];
+      if (!entry || !Array.isArray(entry.answers)) return;
+      writeAnswers(item, entry.answers.map(String));
+      item.retried = Boolean(entry.retried);
+      const answers = readAnswers(item);
+      const state = gradePracticeAnswer(item.question, answers);
+      if (entry.final && state !== 'empty' && state !== 'invalid') {
+        recordResult(item, state, answers, new Date(entry.checkedAt || Date.now()));
+        item.shown = { state, message: item.question[state] };
+      } else if (['empty', 'invalid', 'incorrect', 'partial'].includes(entry.shown)) {
+        const invalid = entry.shown === 'empty' || entry.shown === 'invalid';
+        const message = entry.shown === 'empty' ? practice.empty : invalid ? item.question.invalid : practice.tryAgain;
+        item.shown = { state: entry.shown, message };
+        item.controls.forEach(input => setInvalid(input, invalid));
+      }
+    });
+    if (saved.completed && results.size === items.length) {
+      score = calculatePracticeScore(items.map(({ id }) => results.get(id)));
+      showCompleted();
+    }
+  }
+
+  showQuestion(savedIndex(saved?.current, items.length), false);
+  // The score of a finished practice, or null.
+  return () => (completed ? score : null);
 }
 
 function setupFeedback({ feedback, ui }) {
@@ -799,6 +912,31 @@ function setupFeedback({ feedback, ui }) {
   commentRow.append(label, comment);
   fields.append(scale, fieldset, commentRow);
 
+  // The answers already chosen are saved as they are filled in, and a sent form stays sent.
+  const checkedValue = name => form.querySelector(`input[name="${name}"]:checked`)?.value || null;
+  autosave.register('feedback', () => ({
+    usefulness: checkedValue('usefulness'),
+    intent: checkedValue('intent'),
+    comment: comment.value,
+    sent: submitted
+  }));
+  function showSent() {
+    submitted = true;
+    fields.hidden = true;
+    submit.hidden = true;
+    result.textContent = feedback.success;
+  }
+  const saved = autosave.saved('feedback');
+  if (saved?.sent) showSent();
+  else if (saved) {
+    ['usefulness', 'intent'].forEach(name => {
+      const input = form.querySelector(`input[name="${name}"][value="${CSS.escape(String(saved[name]))}"]`);
+      if (input) input.checked = true;
+    });
+    comment.value = String(saved.comment || '').slice(0, comment.maxLength);
+  }
+  form.addEventListener('input', () => autosave.save());
+
   function invalidFields() {
     const missingScale = !scale.querySelector('input:checked');
     const missingIntent = !fieldset.querySelector('input:checked');
@@ -833,13 +971,12 @@ function setupFeedback({ feedback, ui }) {
       result.focus();
       return;
     }
-    submitted = true;
     form.reset();
-    fields.hidden = true;
-    submit.hidden = true;
-    result.textContent = feedback.success;
+    showSent();
+    autosave.save({ commitNow: true });
     result.focus();
   });
+  return () => submitted;
 }
 
 const navigation = document.querySelector('#main-navigation');
@@ -981,15 +1118,50 @@ async function initialize() {
   renderFaq(content.faq);
   setupAsking(content.asking);
   setupMatch(content, setupTimer(content.pause));
-  setupPractice(content);
-  setupFeedback(content);
+  const practiceScore = setupPractice(content);
+  const feedbackSent = setupFeedback(content);
   // Learner name and the "answers will not be saved" notice (js/scorm.js); the site works without it.
   window.regaLms?.showStatus(content.lms);
   find('#main-content').hidden = false;
   setupInvitationStory();
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  // A returning learner lands where they stopped; otherwise a link to a section lands there.
+  // The notice comes first, since it changes the header height that the landing depends on.
+  const savedSection = autosave.saved('section');
+  showResumeNotice(content.progress, savedSection, practiceScore(), feedbackSent());
+  const landing = document.getElementById(savedSection) ? savedSection : location.hash.slice(1);
+  if (landing && document.getElementById(landing)) {
+    if (savedSection) history.scrollRestoration = 'manual';
+    document.documentElement.style.setProperty('--header-offset', `${find('.site-header').getBoundingClientRect().height}px`);
+    // Instant: a smooth scroll on load is cut short while the page is still settling.
+    (landing === 'practice' ? sectionLanding('#practice') : document.getElementById(landing)).scrollIntoView({ behavior: 'instant' });
+  }
   setupScrollReveal();
   updateActiveNavigation();
+  autosave.register('section', () => currentSection);
+  document.addEventListener('section:current', () => autosave.save());
+  autosave.start();
+}
+
+// A returning learner is told what was kept: where the unit continues, or that the practice
+// is already finished with its score. Not shown on a first visit, or when nothing was done yet.
+function showResumeNotice(texts, section, score, feedbackSent) {
+  const notice = find('#resume-notice');
+  if (!texts || !autosave.hasSaved()) return;
+  let message = '';
+  if (score !== null) {
+    // Outside the LMS the score was never stored there, so the line does not say it was saved.
+    const finished = window.regaLms?.isConnected ? texts.completed : texts.completedOutside;
+    message = `${finished.replace('{score}', score)} ${feedbackSent ? texts.reviewAgainFeedbackSent : texts.reviewAgain}`;
+  } else if (section && section !== 'home') {
+    const heading = document.querySelector(`#${section} :is(h1, h2)`);
+    if (heading) message = texts.resumed.replace('{section}', heading.textContent.trim());
+  }
+  if (!message) return;
+  find('#resume-message').textContent = keepLastWords(message);
+  const close = notice.querySelector('.resume-close');
+  close.setAttribute('aria-label', texts.close);
+  close.addEventListener('click', () => { notice.hidden = true; });
+  notice.hidden = false;
 }
 
 initialize().catch(error => {

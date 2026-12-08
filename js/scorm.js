@@ -2,6 +2,8 @@
 // Milestone 1: open the connection, greet the learner by first name, and explain when answers will not be saved.
 // Milestone 2: report the practice answers as cmi.interactions when the learner finishes the practice.
 // Milestone 3: report the score and status, show whether they were saved, and end the session on exit.
+// Client request: keep the saved progress (js/progress.js) in the LMS, so it follows the learner to
+// another device, and always leave with exit=suspend, so reopening continues the same attempt.
 // Every call is guarded, so the site keeps working when it is opened outside an LMS.
 (function () {
   const scorm = window.pipwerks && window.pipwerks.SCORM;
@@ -14,6 +16,8 @@
     if (!scorm) return false;
     // The wrapper logs every step to the console; we report only real failures ourselves.
     window.pipwerks.debug.isActive = false;
+    // We set cmi.core.exit ourselves (always "suspend", see endSession).
+    scorm.handleExitMode = false;
     // Look only for the SCORM 1.2 API, never for a 2004 one.
     scorm.version = '1.2';
     try {
@@ -222,6 +226,32 @@
     showSaveResult(saved);
   });
 
+  // Saved progress. cmi.suspend_data holds the record from js/progress.js (at most 4096 characters
+  // in SCORM 1.2), and cmi.core.lesson_location the section the learner reached.
+  const SUSPEND_DATA_LIMIT = 4096;
+  const COMMIT_DELAY = 3000;
+  let commitTimer;
+
+  function readProgress() {
+    return readLmsValue('cmi.suspend_data');
+  }
+
+  // A commit is a request to the LMS server, so frequent changes are grouped into one commit
+  // a few seconds later. Important moments (a checked answer, a sent form, leaving the page) commit now.
+  function writeProgress(record, location, commitNow = false) {
+    if (!isConnected || isReviewMode || sessionEnded) return false;
+    if (record.length > SUSPEND_DATA_LIMIT) {
+      console.warn(`Progress not saved: ${record.length} characters, the LMS keeps up to ${SUSPEND_DATA_LIMIT}.`);
+      return false;
+    }
+    let stored = writeLmsValue('cmi.suspend_data', record);
+    if (location) stored = writeLmsValue('cmi.core.lesson_location', String(location).slice(0, 255)) && stored;
+    clearTimeout(commitTimer);
+    if (commitNow) return commitToLms() && stored;
+    commitTimer = setTimeout(commitToLms, COMMIT_DELAY);
+    return stored;
+  }
+
   // CMITimespan: HHHH:MM:SS.SS
   function formatTimespan(milliseconds) {
     const totalSeconds = Math.max(0, milliseconds) / 1000;
@@ -231,13 +261,20 @@
     return `${String(hours).padStart(4, '0')}:${pad(minutes)}:${seconds}`;
   }
 
-  // Leaving the page: save the session time and close the session once.
-  // The wrapper sets cmi.core.exit (logout after passed, suspend otherwise), commits and calls LMSFinish.
+  // Leaving the page: write the last progress, the session time and exit=suspend, then close
+  // the session once. "suspend" also after the practice is finished, so the LMS keeps the attempt
+  // and its saved progress, and reopening continues it rather than starting over.
+  // The wrapper commits and calls LMSFinish.
   let sessionEnded = false;
   function endSession() {
     if (!isConnected || sessionEnded) return;
+    document.dispatchEvent(new Event('lms:ending'));
+    clearTimeout(commitTimer);
     sessionEnded = true;
-    if (!isReviewMode) writeLmsValue('cmi.core.session_time', formatTimespan(Date.now() - sessionStart));
+    if (!isReviewMode) {
+      writeLmsValue('cmi.core.session_time', formatTimespan(Date.now() - sessionStart));
+      writeLmsValue('cmi.core.exit', 'suspend');
+    }
     try {
       scorm.quit();
     } catch (error) {
@@ -247,5 +284,8 @@
   window.addEventListener('pagehide', endSession);
   window.addEventListener('beforeunload', endSession);
 
-  window.regaLms = { isConnected, isReviewMode, learnerName, showStatus, getLastReport: () => lastReport };
+  window.regaLms = {
+    isConnected, isReviewMode, learnerName, showStatus, readProgress, writeProgress,
+    getLastReport: () => lastReport
+  };
 })();

@@ -1,24 +1,39 @@
 <!doctype html><meta charset="utf-8"><title>Mock LMS (SCORM 1.2)</title>
-<!-- Local test only, not packaged. Serve the project root and open tests/lms-test-harness.html; ?name=… and ?mode=review change the mock values. -->
+<!-- Local test only, not packaged. Serve the project root and open tests/lms-test-harness.html; ?name=… and ?mode=review change the mock values.
+     ?persist=1 keeps the mock LMS data between page loads, like a real LMS between sessions (another device included);
+     ?reset=1 clears it. -->
 <script>
 // Minimal SCORM 1.2 API mock for local testing.
 const params = new URLSearchParams(location.search);
 window.lmsLog = [];
 // ?prior=N pretends N interactions were stored by an earlier attempt; ?status=passed starts from that status.
-const data = { 'cmi.core.student_name': params.get('name') ?? 'כהן, דנה', 'cmi.core.lesson_mode': params.get('mode') ?? 'normal', 'cmi.core.lesson_status': params.get('status') ?? 'not attempted' };
+const STORE = 'mock-lms-data';
+if (params.has('reset')) localStorage.removeItem(STORE);
+const persisted = params.has('persist') ? JSON.parse(localStorage.getItem(STORE) || 'null') : null;
+const data = persisted || { 'cmi.core.student_name': params.get('name') ?? 'כהן, דנה', 'cmi.core.lesson_status': params.get('status') ?? 'not attempted', 'cmi.suspend_data': '', 'cmi.core.lesson_location': '' };
+data['cmi.core.lesson_mode'] = params.get('mode') ?? 'normal';
+// Like a real LMS: "resume" after a session that ended with exit=suspend, "ab-initio" on the first one.
+data['cmi.core.entry'] = persisted ? (persisted['cmi.core.exit'] === 'suspend' ? 'resume' : '') : 'ab-initio';
+delete data['cmi.core.exit'];
+const persist = () => { if (params.has('persist')) localStorage.setItem(STORE, JSON.stringify(data)); };
 for (let i = 0; i < Number(params.get('prior') || 0); i++) data[`cmi.interactions.${i}.id`] = `old_${i}`;
 window.lmsData = data;
 let lastError = '0';
 window.API = {
   LMSInitialize: () => { lmsLog.push('init'); return 'true'; },
-  LMSFinish: () => { lmsLog.push('finish'); return 'true'; },
+  LMSFinish: () => { lmsLog.push('finish'); persist(); return 'true'; },
   LMSGetValue: k => {
     lmsLog.push('get ' + k);
     if (k === 'cmi.interactions._count') { lastError = '0'; return String(new Set(Object.keys(data).map(f => f.match(/^cmi\.interactions\.(\d+)\./)?.[1]).filter(Boolean)).size); }
     lastError = k in data ? '0' : '401'; return data[k] ?? '';
   },
-  LMSSetValue: (k, v) => { lmsLog.push(`set ${k}=${v}`); data[k] = v; lastError = '0'; return 'true'; },
-  LMSCommit: () => { lmsLog.push('commit'); return 'true'; },
+  LMSSetValue: (k, v) => {
+    lmsLog.push(`set ${k}=${v}`);
+    // SCORM 1.2 keeps up to 4096 characters of suspend_data.
+    if (k === 'cmi.suspend_data' && String(v).length > 4096) { lastError = '405'; return 'false'; }
+    data[k] = v; lastError = '0'; return 'true';
+  },
+  LMSCommit: () => { lmsLog.push('commit'); persist(); return 'true'; },
   LMSGetLastError: () => lastError, LMSGetErrorString: c => 'err ' + c, LMSGetDiagnostic: c => 'diag ' + c,
 };
 </script>
