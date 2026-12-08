@@ -1,5 +1,5 @@
 // LMS connection (SCORM 1.2) through the pipwerks wrapper.
-// Milestone 1: open the connection, greet the learner by name, and explain when answers will not be saved.
+// Milestone 1: open the connection, greet the learner by first name, and explain when answers will not be saved.
 // Milestone 2: report the practice answers as cmi.interactions when the learner finishes the practice.
 // Milestone 3: report the score and status, show whether they were saved, and end the session on exit.
 // Every call is guarded, so the site keeps working when it is opened outside an LMS.
@@ -43,26 +43,36 @@
     }
   }
 
-  // Moodle sends "Last, First". Show "First Last"; a name without a comma is shown as it is.
-  function formatLearnerName(rawName) {
-    const name = String(rawName).replace(/\s+/g, ' ').trim();
+  // Moodle sends "Last, First": keep only the first name. A name without a comma keeps its first word.
+  // A value that does not look like a name (empty, an email, a user id, "undefined") returns '',
+  // so the learner gets the general greeting instead of unclear text.
+  function getFirstName(rawName) {
+    const name = String(rawName)
+      .replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const commaIndex = name.indexOf(',');
-    if (commaIndex < 0) return name;
-    const lastName = name.slice(0, commaIndex).trim();
-    const firstName = name.slice(commaIndex + 1).trim();
-    return [firstName, lastName].filter(Boolean).join(' ');
+    const firstName = commaIndex < 0 ? name.split(' ')[0] : name.slice(commaIndex + 1).trim();
+    const onlyNameCharacters = /^[\p{L}\p{M}'’׳״\- ]{1,40}$/u.test(firstName) && /\p{L}/u.test(firstName);
+    const placeholder = /^(undefined|null|none|guest|n\/a)$/i.test(firstName);
+    return onlyNameCharacters && !placeholder ? firstName : '';
   }
 
-  const learnerName = formatLearnerName(readLmsValue('cmi.core.student_name'));
+  const learnerName = getFirstName(readLmsValue('cmi.core.student_name'));
   const isReviewMode = readLmsValue('cmi.core.lesson_mode') === 'review';
   // Read after init, so a first launch already reads "incomplete". A passed status is never lowered.
   const initialStatus = readLmsValue('cmi.core.lesson_status');
   let texts = null;
 
-  // "שלום!" without a name, "שלום דנה כהן!" with one.
+  // "שלום דנה!" with a first name; the general greeting from content.json is already in the page without one.
   function showLearnerGreeting(name) {
-    const target = document.getElementById('learner-name');
-    if (target) target.textContent = name ? ` ${name}` : '';
+    const target = document.getElementById('learner-greeting');
+    if (!target || !name || !texts || !texts.greeting) return;
+    // <bdi> keeps a name in another script (e.g. "Dana") from moving the "!" to the wrong side.
+    const [before, after = ''] = texts.greeting.split('{name}');
+    const nameNode = document.createElement('bdi');
+    nameNode.textContent = name;
+    target.replaceChildren(before, nameNode, after);
   }
 
   // A yellow notice when answers will not be saved: outside the LMS, or in review mode.
