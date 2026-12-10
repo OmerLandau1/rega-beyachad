@@ -1200,7 +1200,9 @@ function showResumeNotice(texts, section, score, feedbackSent) {
   if (score !== null) {
     // Outside the LMS the score was never stored there, so the line does not say it was saved.
     const finished = window.regaLms?.isConnected ? texts.completed : texts.completedOutside;
-    message = `${finished.replace('{score}', score)} ${feedbackSent ? texts.reviewAgainFeedbackSent : texts.reviewAgain}`;
+    // In review mode the feedback is not saved, so the line does not invite to fill it in.
+    const noFeedback = feedbackSent || window.regaLms?.isReviewMode;
+    message = `${finished.replace('{score}', score)} ${noFeedback ? texts.reviewAgainFeedbackSent : texts.reviewAgain}`;
   } else if (section && section !== 'home') {
     const heading = document.querySelector(`#${section} :is(h1, h2)`);
     if (heading) message = texts.resumed.replace('{section}', heading.textContent.trim());
