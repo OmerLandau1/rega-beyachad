@@ -18,6 +18,9 @@
     window.pipwerks.debug.isActive = false;
     // We set cmi.core.exit ourselves (always "suspend", see endSession).
     scorm.handleExitMode = false;
+    // We also set the first "incomplete" ourselves, after reading the lesson mode, so that
+    // a preview (browse) or a review writes nothing and does not count as an attempt.
+    scorm.handleCompletionStatus = false;
     // Look only for the SCORM 1.2 API, never for a 2004 one.
     scorm.version = '1.2';
     try {
@@ -63,9 +66,18 @@
   }
 
   const learnerName = getFirstName(readLmsValue('cmi.core.student_name'));
-  const isReviewMode = readLmsValue('cmi.core.lesson_mode') === 'review';
-  // Read after init, so a first launch already reads "incomplete". A passed status is never lowered.
-  const initialStatus = readLmsValue('cmi.core.lesson_status');
+  // "review" (a finished attempt) and "browse" (Moodle's preview) are read-only: the saved progress
+  // is shown, but nothing is written, so a preview never uses up an attempt.
+  const lessonMode = readLmsValue('cmi.core.lesson_mode');
+  const isReviewMode = lessonMode === 'review' || lessonMode === 'browse';
+  // A first normal launch moves from "not attempted" to "incomplete", as the wrapper would.
+  // A passed status is never lowered.
+  let initialStatus = readLmsValue('cmi.core.lesson_status');
+  if (isConnected && !isReviewMode && initialStatus === 'not attempted'
+      && writeLmsValue('cmi.core.lesson_status', 'incomplete')) {
+    initialStatus = 'incomplete';
+    commitToLms();
+  }
   let texts = null;
 
   // "שלום דנה!" with a first name; the general greeting from content.json is already in the page without one.
