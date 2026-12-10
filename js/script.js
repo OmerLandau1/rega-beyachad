@@ -908,7 +908,7 @@ function setupFeedback({ feedback, ui }) {
   const label = element('label', 'feedback-legend', feedback.fields.comment.title);
   label.htmlFor = 'comment';
   const comment = element('textarea', 'form-control');
-  Object.assign(comment, { id: 'comment', rows: 4, maxLength: 300, placeholder: feedback.fields.comment.placeholder });
+  Object.assign(comment, { id: 'comment', rows: 4, maxLength: 255, placeholder: feedback.fields.comment.placeholder });
   commentRow.append(label, comment);
   fields.append(scale, fieldset, commentRow);
 
@@ -959,14 +959,20 @@ function setupFeedback({ feedback, ui }) {
       return;
     }
     const responses = new FormData(form);
+    const answers = {
+      usefulness: responses.get('usefulness'),
+      intent: responses.get('intent'),
+      comment: comment.value.trim()
+    };
+    // Inside the LMS the answers go to the course system as well. Not part of the score.
+    // Blocked browser storage is fine when the course system already has the answers.
+    let stored = window.regaLms?.reportFeedback?.(answers) === true;
     try {
       const key = `rega-feedback:${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      localStorage.setItem(key, JSON.stringify({
-        usefulness: responses.get('usefulness'),
-        intent: responses.get('intent'),
-        comment: comment.value.trim()
-      }));
-    } catch {
+      localStorage.setItem(key, JSON.stringify(answers));
+      stored = true;
+    } catch {}
+    if (!stored) {
       result.textContent = feedback.saveError;
       result.focus();
       return;
