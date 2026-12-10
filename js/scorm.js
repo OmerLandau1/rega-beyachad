@@ -168,6 +168,33 @@
     return allStored;
   }
 
+  // The feedback form, sent when the learner presses "send". It is written as extra
+  // interactions after the existing ones, with result "neutral", so it never affects
+  // the score or the status. The comment is cut to 255 characters (CMIString255).
+  let feedbackReported = false;
+  function reportFeedback({ usefulness, intent, comment }) {
+    if (!isConnected || isReviewMode || feedbackReported) return false;
+    feedbackReported = true;
+    let index = parseInt(readLmsValue('cmi.interactions._count'), 10);
+    if (!Number.isInteger(index) || index < 0) index = 0;
+    const time = formatTime(new Date());
+    const text = String(comment || '').replace(/\s+/g, ' ').trim().slice(0, 255);
+    const answers = [
+      ['feedback_usefulness', 'likert', usefulness],
+      ['feedback_intent', 'choice', intent],
+      ['feedback_comment', 'fill-in', text]
+    ].filter(([, , response]) => response);
+    let allStored = true;
+    answers.forEach(([id, type, response], position) => {
+      const prefix = `cmi.interactions.${index + position}`;
+      [['id', id], ['type', type], ['time', time], ['student_response', String(response)], ['result', 'neutral']]
+        .forEach(([field, value]) => {
+          if (!writeLmsValue(`${prefix}.${field}`, value)) allStored = false;
+        });
+    });
+    return commitToLms() && allStored;
+  }
+
   // Score 0-100, always updated to the latest attempt.
   function reportScore(score) {
     return [
@@ -285,7 +312,7 @@
   window.addEventListener('beforeunload', endSession);
 
   window.regaLms = {
-    isConnected, isReviewMode, learnerName, showStatus, readProgress, writeProgress,
+    isConnected, isReviewMode, learnerName, showStatus, readProgress, writeProgress, reportFeedback,
     getLastReport: () => lastReport
   };
 })();
