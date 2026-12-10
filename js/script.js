@@ -92,7 +92,7 @@ function renderFaq({ items }) {
     const open = element('button', 'faq-hotspot');
     open.type = 'button';
     const ripple = element('span', 'faq-hotspot-ripple');
-    const hint = element('span', 'faq-hotspot-hint', 'לחצו לגילוי');
+    const hint = element('span', 'faq-hotspot-hint', 'לגלות עוד');
     ripple.setAttribute('aria-hidden', 'true');
     hint.setAttribute('aria-hidden', 'true');
     open.append(ripple, hint);
