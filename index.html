@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- Rega Beyachad: a short SCORM 1.2 learning unit for companions in an outpatient waiting room.
+     One page. The texts come from data/content.json (data-copy="path" fills each element). -->
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
@@ -6,23 +8,28 @@
   <meta name="description" content="רגע ביחד - יחידת למידה קצרה לבחירת פעילות מתאימה בזמן ההמתנה במרפאות החוץ.">
   <meta name="theme-color" content="#F8F6EF">
   <title>רגע ביחד | בוחרים פעילות שמתאימה להמתנה</title>
+  <!-- Styles: Bootstrap RTL first, then the site styles. -->
   <link rel="icon" type="image/png" href="assets/logo-01-leaf.png">
   <link href="css/bootstrap.rtl.min.css" rel="stylesheet">
-  <link id="site-styles" rel="stylesheet" href="css/style.css?v=107">
+  <link id="site-styles" rel="stylesheet" href="css/style.css?v=108">
+  <!-- Local preview only: skip the browser cache for the CSS. -->
   <script>
     // Fresh CSS on local previews; a stable version remains cacheable in production.
     if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
       document.getElementById('site-styles').href = 'css/style.css?preview=' + Date.now();
     }
   </script>
+  <!-- Scripts, in order: Bootstrap, the SCORM wrapper, the LMS connection, saved progress, the page logic. -->
   <script src="js/bootstrap.bundle.js" defer></script>
   <script src="SCORM_API_wrapper.js" defer></script>
   <script src="js/scorm.js" defer></script>
   <script src="js/progress.js" defer></script>
-  <script src="js/script.js?v=87" defer></script>
+  <script src="js/script.js?v=88" defer></script>
 </head>
 <body>
+  <!-- Skip link for keyboard and screen reader users. -->
   <a class="skip-link" href="#main-content">דילוג לתוכן המרכזי</a>
+  <!-- Header: message bar, LMS notices (filled by js/scorm.js and js/progress.js) and the main navigation. -->
   <header class="site-header">
     <p id="header-message" class="header-message">רגעים קטנים יוצרים קשר גדול</p>
     <p id="lms-notice" class="lms-notice" role="status" hidden></p>
@@ -30,6 +37,7 @@
       <p id="resume-message"></p>
       <button class="resume-close" type="button" aria-label="סגירת ההודעה"><span aria-hidden="true">×</span></button>
     </div>
+    <!-- Main navigation: a bar on desktop, a side drawer (Bootstrap offcanvas) on smaller screens. -->
     <nav class="navbar navbar-expand-lg container" aria-label="ניווט ראשי">
       <a class="navbar-brand" href="#home"><img src="assets/logo-01-leaf.png" width="656" height="599" alt="רגע ביחד"></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="פתיחת תפריט ניווט">
@@ -55,9 +63,11 @@
     </nav>
   </header>
 
+  <!-- Shown only if the content file could not be loaded. -->
   <p id="content-error" class="container mt-4" role="alert" hidden>תוכן ההדרכה לא נטען. יש לפתוח את האתר דרך שרת מקומי או לרענן את הדף.</p>
   <noscript><p class="container mt-4">כדי להשתמש בהדרכה, יש להפעיל JavaScript.</p></noscript>
   <main id="main-content" tabindex="-1" hidden>
+    <!-- 1. Opening: greeting (by first name inside the LMS), title and start button. -->
     <section id="home" class="hero" aria-labelledby="hero-title">
       <div class="container">
         <div class="hero-content">
@@ -75,14 +85,12 @@
       </div>
     </section>
 
+    <!-- 2. Ask first: four clickable steps; the chosen step shows a picture and a sentence to say. Built in js/script.js. -->
     <section id="asking" class="section-spacing" aria-labelledby="asking-title">
       <div class="container">
-        <div class="asking-intro">
-          <div class="section-heading">
-            <h2 id="asking-title" data-copy="asking.heading"></h2>
-            <p data-copy="asking.intro"></p>
-          </div>
-          <img class="section-illustration asking-illustration" src="assets/illustrations/room/seating.png" width="1774" height="887" alt="" loading="lazy">
+        <div class="section-heading">
+          <h2 id="asking-title" data-copy="asking.heading"></h2>
+          <p data-copy="asking.intro"></p>
         </div>
         <div class="asking-layout">
           <ol id="asking-steps" class="asking-steps"></ol>
@@ -91,6 +99,7 @@
       </div>
     </section>
 
+    <!-- 3. Personal match: choose "together" or "quiet" and browse the matching activity cards. -->
     <section id="onboarding" class="section-spacing" aria-labelledby="onboarding-title">
       <div class="container">
         <fieldset class="preference-picker" aria-describedby="onboarding-hint">
@@ -109,6 +118,7 @@
             </label>
           </div>
         </fieldset>
+        <!-- Activity cards for the chosen answer, one at a time, with previous / next and dots. -->
         <div id="recommendation" class="recommendation-panel" role="region" aria-label="הצעות לפעילות">
           <ul id="activity-cards" class="activity-list"></ul>
           <div class="match-controls">
@@ -122,6 +132,7 @@
       </div>
     </section>
 
+    <!-- 4. How to offer: three principles, each with a short animated conversation. -->
     <section id="invitation" class="section-spacing" aria-labelledby="invitation-title">
       <div class="container">
         <div class="invitation-story" id="invitation-story">
@@ -130,6 +141,7 @@
               <h2 id="invitation-title" data-copy="invitation.heading"></h2>
               <p data-copy="invitation.intro"></p>
             </div>
+            <!-- One step is visible at a time; the dots and the play/pause button below switch steps. -->
             <div class="invitation-story-steps">
               <article class="invitation-step">
                 <div class="invitation-principle">
@@ -213,12 +225,14 @@
       </div>
     </section>
 
+    <!-- 5. You can stop: a five-minute timer with "called in" / "stop" and resume or restart. -->
     <section id="pause" class="section-spacing" aria-labelledby="pause-title">
       <div class="container">
         <div class="section-heading">
           <h2 id="pause-title" data-copy="pause.heading"></h2>
           <p data-copy="pause.body"></p>
         </div>
+        <!-- data-state (ready / running / paused / complete) sets the timer colors. -->
         <div class="stop-panel" id="timer-panel" data-state="ready">
           <div class="timer-art">
             <img src="assets/illustrations/pause-hourglass.png" width="243" height="200" alt="" loading="lazy">
@@ -244,6 +258,7 @@
       </div>
     </section>
 
+    <!-- 6. Special situations: a gallery of five cards; each card opens what to do and what to say. -->
     <section id="faq" class="section-spacing" aria-labelledby="faq-title">
       <div class="container">
         <div class="section-heading">
@@ -262,6 +277,7 @@
       </div>
     </section>
 
+    <!-- 7. Practice: eight questions, one at a time, with checking, feedback and one retry. Reported to the LMS. -->
     <section id="practice" class="section-spacing" aria-labelledby="practice-title">
       <div class="container">
         <div class="section-heading">
@@ -281,6 +297,7 @@
       </div>
     </section>
 
+    <!-- 8. Summary: three points to remember, finishing the practice (score) and opening the feedback form. -->
     <section id="summary" class="section-spacing" aria-labelledby="summary-title">
       <div class="container">
         <div class="summary-panel">
@@ -310,6 +327,7 @@
     </section>
   </main>
 
+  <!-- Feedback form (Bootstrap modal). Not graded; sent to the LMS only when the learner presses send. -->
   <div class="modal fade" id="feedback-modal" tabindex="-1" aria-labelledby="feedback-modal-title" aria-describedby="feedback-purpose" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable feedback-dialog">
       <div class="modal-content">
@@ -329,13 +347,14 @@
     </div>
   </div>
 
+  <!-- Footer: copyright, back to top and credits (libraries, fonts, AI illustrations). -->
   <footer class="site-footer py-4">
     <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
       <span class="fw-bold">רגע ביחד</span>
       <span class="small">© 2026 רגע ביחד · פרויקט לימודי, קורס תכנות 3. כל הזכויות שמורות.</span>
       <a class="small" href="#home">חזרה לראש העמוד</a>
     </div>
-    <p class="footer-credits container small mb-0"><span class="credit">קרדיטים: <bdi><a href="https://getbootstrap.com/" target="_blank" rel="noopener" lang="en">Bootstrap 5.3.2</a></bdi> (רישיון <bdi><a href="https://github.com/twbs/bootstrap/blob/v5.3.2/LICENSE" target="_blank" rel="noopener" lang="en">MIT</a></bdi>)</span> <span aria-hidden="true">·</span> <span class="credit">הגופנים <bdi><a href="assets/fonts/Rubik-OFL.txt" target="_blank" rel="noopener" lang="en">Rubik</a></bdi> ו-<bdi><a href="assets/fonts/Assistant-OFL.txt" target="_blank" rel="noopener" lang="en">Assistant</a></bdi> (רישיון <bdi lang="en">SIL Open Font License</bdi>)</span> <span aria-hidden="true">·</span> <span class="credit">האיורים נוצרו בעזרת בינה מלאכותית.</span></p>
+    <p class="footer-credits container small mb-0"><span class="credit">קרדיטים: <bdi><a href="https://getbootstrap.com/" target="_blank" rel="noopener" lang="en">Bootstrap 5.3.2</a></bdi> (רישיון <bdi><a href="https://github.com/twbs/bootstrap/blob/v5.3.2/LICENSE" target="_blank" rel="noopener" lang="en">MIT</a></bdi>)</span> <span aria-hidden="true">·</span> <span class="credit">הגופנים <bdi><a href="assets/fonts/rubik-ofl.txt" target="_blank" rel="noopener" lang="en">Rubik</a></bdi> ו-<bdi><a href="assets/fonts/assistant-ofl.txt" target="_blank" rel="noopener" lang="en">Assistant</a></bdi> (רישיון <bdi lang="en">SIL Open Font License</bdi>)</span> <span aria-hidden="true">·</span> <span class="credit">האיורים נוצרו בעזרת בינה מלאכותית.</span></p>
   </footer>
 </body>
 </html>

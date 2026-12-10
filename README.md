@@ -6,7 +6,28 @@
 
 אפשר לפתוח את `index.html` ישירות בדפדפן או להשתמש ב־Live Server ב־VS Code. בתצוגה מקומית כתובת גיליון העיצוב משתנה בכל טעינה כדי להציג את ה־CSS העדכני. אין בפרויקט service worker.
 
-בייצור כתובת ה־CSS נשארת עם גרסה קבועה (`style.css?v=107`); יש להעלות את המספר בכל פרסום של שינוי CSS. הגופנים Rubik (לכותרות ולמספרים גדולים) ו־Assistant (לטקסט, לכפתורים ולטפסים) נשמרים מקומית ב־`assets/fonts/`, כך שהאתר לא תלוי בחיבור לאינטרנט.
+בייצור כתובת ה־CSS נשארת עם גרסה קבועה (`style.css?v=108`, וגם `script.js?v=88`); יש להעלות את המספר בכל פרסום של שינוי. הגופנים Rubik (לכותרות ולמספרים גדולים) ו־Assistant (לטקסט, לכפתורים ולטפסים) נשמרים מקומית ב־`assets/fonts/`, כך שהאתר לא תלוי בחיבור לאינטרנט.
+
+## מבנה הקבצים
+
+| קובץ / תיקייה | תפקיד |
+|---|---|
+| `index.html` | הדף היחיד של היחידה. כל אזור מסומן בהערה. |
+| `imsmanifest.xml` | הגדרת חבילת SCORM 1.2 ורשימת כל הקבצים שבה. |
+| `SCORM_API_wrapper.js` | ספריית pipwerks לחיבור למערכת הקורס (ללא שינוי). |
+| `css/style.css` | העיצוב, מחולק לאזורים לפי סדר הדף. `bootstrap.rtl.min.css` לצידו. |
+| `js/script.js` | לוגיקת הדף: טעינת התוכן ובניית כל אזור. |
+| `js/scorm.js` | החיבור למערכת הקורס: ברכה, שמירה, דיווח תשובות, ציון ומשוב. |
+| `js/progress.js` | שמירה אוטומטית ושחזור ההתקדמות. |
+| `data/content.json` | כל הטקסטים. `content.local.js` הוא עותק לפתיחה ישירה מקובץ. |
+| `assets/` | לוגו, איורים (WebP, ו־PNG קטנים) וגופנים. |
+| `tests/`, `docs/` | דף בדיקה שמדמה מערכת קורס ומסמך המפרט. בגיטהאב בלבד, לא בחבילת ההגשה. |
+
+## חבילת ההגשה
+
+קובץ ה־ZIP כולל את `imsmanifest.xml` בשורש, ואיתו `index.html`, `README.md`, `SCORM_API_wrapper.js` ואת התיקיות `css/`, `js/`, `data/`, `assets/`. התיקיות `tests/`, `docs/` וקובצי git לא נכללים.
+
+הגדרות מומלצות לפעילות במודל: ניסיון אחד, שיטת ציון "הציון הגבוה ביותר", "Force new attempt" = לא, ו־"Lock after final attempt" = לא.
 
 ## תוכן ואיורים
 
@@ -31,6 +52,6 @@
 ## מקורות וקרדיטים
 
 - Bootstrap 5.3.2 משמש לפריסה, לרכיבי הטופס, לתפריט ולחלון המשוב. הודעת זכויות היוצרים ורישיון MIT מופיעים בכותרות הקבצים המקומיים. [רישיון Bootstrap 5.3.2](https://github.com/twbs/bootstrap/blob/v5.3.2/LICENSE)
-- הגופנים Assistant ו־Rubik מ־Google Fonts נשמרים מקומית ב־`assets/fonts/` ומופצים ברישיון SIL Open Font License. קובצי הרישיון (`Assistant-OFL.txt`, `Rubik-OFL.txt`) נמצאים לצד הגופנים. [Assistant](https://github.com/google/fonts/blob/main/ofl/assistant/OFL.txt) · [Rubik](https://github.com/google/fonts/blob/main/ofl/rubik/OFL.txt)
+- הגופנים Assistant ו־Rubik מ־Google Fonts נשמרים מקומית ב־`assets/fonts/` ומופצים ברישיון SIL Open Font License. קובצי הרישיון (`assistant-ofl.txt`, `rubik-ofl.txt`) נמצאים לצד הגופנים. [Assistant](https://github.com/google/fonts/blob/main/ofl/assistant/OFL.txt) · [Rubik](https://github.com/google/fonts/blob/main/ofl/rubik/OFL.txt)
 - האיורים בתיקייה `assets/illustrations/` והלוגו (`assets/logo-01-leaf.png`) נוצרו בעזרת בינה מלאכותית.
 - הקרדיטים האלה מופיעים גם בפוטר האתר.

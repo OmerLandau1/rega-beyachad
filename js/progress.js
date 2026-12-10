@@ -13,6 +13,7 @@
   const lms = window.regaLms && window.regaLms.isConnected ? window.regaLms : null;
   let started = false;
 
+  // The stored record, or null if there is none or it is from an older version.
   function readStored() {
     try {
       const data = JSON.parse(lms ? lms.readProgress() : localStorage.getItem(KEY));
