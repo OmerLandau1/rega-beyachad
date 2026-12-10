@@ -252,7 +252,7 @@
         "correct": "מוודאים שהפעילות רצויה, מתחשבים בסובבים ושומרים על הפרטיות.",
         "partial": "נבחרה אפשרות מתאימה אחת. כדאי לחשוב גם על מה שהיא רוצה וגם על שקט ופרטיות.",
         "incorrect": "בחדר משותף חשוב לוודא שהפעילות רצויה, לשמור על שקט ולהימנע משיתוף תמונות בלי רשות.",
-        "illustration": "assets/illustrations/hero-shared-phone.png"
+        "illustration": "assets/illustrations/practice/shared-phone.jpg"
       }
     },
     "empty": "יש לענות על השאלה לפני הבדיקה.",
