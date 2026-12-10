@@ -1,3 +1,11 @@
+// Rega Beyachad: page logic.
+// Loads the texts from data/content.json, builds every interactive part of the page,
+// restores saved progress (js/progress.js) and reports to the LMS (js/scorm.js).
+// Order: small helpers, then one setup function per section in page order,
+// then navigation and scroll effects, and finally initialize() which runs it all.
+
+// ---------- Helpers ----------
+
 const find = (selector) => document.querySelector(selector);
 
 // Bind the last two words with a non-breaking space, so a line never ends with a single word.
@@ -13,6 +21,7 @@ function bindLastWords(root) {
   });
 }
 
+// Create an element with a class and text.
 function element(tag, className = '', text = '') {
   const node = document.createElement(tag);
   node.className = className;
@@ -20,6 +29,7 @@ function element(tag, className = '', text = '') {
   return node;
 }
 
+// Add radio buttons or checkboxes (one per option) to a fieldset.
 function addChoices(fieldset, id, options, type = 'radio') {
   Object.entries(options).forEach(([value, label]) => {
     const row = element('div', 'form-check');
@@ -32,11 +42,13 @@ function addChoices(fieldset, id, options, type = 'radio') {
   });
 }
 
+// Mark a form field as invalid for screen readers and for the CSS.
 function setInvalid(input, invalid) {
   if (invalid) input.setAttribute('aria-invalid', 'true');
   else input.removeAttribute('aria-invalid');
 }
 
+// 1 -> "01".
 const formatStepNumber = number => String(number).padStart(2, '0');
 
 // Autosave (js/progress.js). Without it the page still works, it only forgets on reload.
@@ -44,6 +56,8 @@ const autosave = window.regaProgress || { saved() {}, hasSaved: () => false, reg
 // A stored position is used only when it still fits the content; otherwise start from the first.
 const savedIndex = (value, length) => (Number.isInteger(value) && value >= 0 && value < length ? value : 0);
 
+// ---------- 6. Special situations (FAQ gallery) ----------
+// Cards that can be swiped or browsed; each card opens its answer in place.
 function renderFaq({ items }) {
   const gallery = find('#faq-gallery');
   const stage = find('#faq-items');
@@ -129,6 +143,7 @@ function renderFaq({ items }) {
     return { card, open, panel, select };
   });
 
+  // Open the answer from the card's button, so it seems to grow out of it.
   function setAnswerOrigin(open, panel) {
     const scene = open.offsetParent;
     panel.style.transformOrigin = `${scene.offsetLeft + open.offsetLeft - panel.offsetLeft}px ${scene.offsetTop + open.offsetTop - panel.offsetTop}px`;
@@ -164,6 +179,7 @@ function renderFaq({ items }) {
     }
   });
 
+  // Move to a card (wraps around) and keep focus and the announcement in sync.
   function showCard(index, announce = true) {
     const total = cards.length;
     const next = (index + total) % total;
@@ -240,6 +256,7 @@ function renderFaq({ items }) {
     suppressClick = false;
   }, { capture: true });
 
+  // Swipe support: reset after the finger or mouse is released.
   function endDrag() {
     pointer = undefined;
     stage.classList.remove('is-dragging');
@@ -253,6 +270,7 @@ function renderFaq({ items }) {
 // The steps are listed on the right, each with its label, title and short explanation.
 // The box on the left shows the chosen step: its picture and what can be said.
 // The first step is open on arrival, and choosing another step only changes the box.
+// ---------- 2. Ask first ----------
 function setupAsking({ steps }) {
   function scene(asset, className) {
     return Object.assign(element('img', className), { ...asset, alt: '', loading: 'lazy' });
@@ -298,6 +316,8 @@ function setupAsking({ steps }) {
   show(savedIndex(autosave.saved('asking'), controls.length));
 }
 
+// ---------- 3. Personal match ----------
+// Two answers (together / quiet), each with its own set of activity cards.
 function setupMatch({ recommendations }, setActivity) {
   const track = find('#activity-cards');
   const dots = find('#match-dots');
@@ -332,6 +352,7 @@ function setupMatch({ recommendations }, setActivity) {
     align(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
   }
 
+  // Build the cards of the chosen answer.
   function showGroup(value) {
     const items = recommendations.groups[value].items.map(id => recommendations.cards[id]);
     names = items.map(item => item.title);
@@ -393,6 +414,8 @@ function setupMatch({ recommendations }, setActivity) {
   if (savedPreference) select(savedIndex(saved.card, cards.length), false);
 }
 
+// ---------- 5. You can stop (timer) ----------
+// A five-minute timer. The ring is drawn by the CSS from --timer-progress.
 function setupTimer({ timer }) {
   const panel = find('#timer-panel');
   const actions = find('#timer-actions');
@@ -411,6 +434,7 @@ function setupTimer({ timer }) {
   let waitingForSection = true;
   let stoppedBy = null;
 
+  // Update the clock text and the ring.
   function paint() {
     const value = Math.min(duration, elapsed + (startedAt === undefined ? 0 : performance.now() - startedAt));
     const seconds = Math.floor(value / 1000);
@@ -490,6 +514,8 @@ function setupTimer({ timer }) {
   return name => { find('#timer-activity').textContent = keepLastWords(name); };
 }
 
+// ---------- Layout ----------
+// Keep --header-offset equal to the sticky header height, so anchors are not hidden under it.
 function setupHeaderOffset() {
   const header = find('.site-header');
   const syncHeaderOffset = () => {
@@ -502,6 +528,7 @@ function setupHeaderOffset() {
 // "How to offer": one step at a time. The steps advance by themselves while the section is on screen,
 // and pause while keyboard focus is inside them. The bars below jump to a step and stop the
 // automatic change; the button beside them stops or restarts it.
+// ---------- 4. How to offer ----------
 function setupInvitationStory() {
   const story = find('#invitation-story');
   const steps = [...story.querySelectorAll('.invitation-step')];
@@ -573,6 +600,8 @@ function setupInvitationStory() {
   setPlaying(saved?.playing !== false);
 }
 
+// ---------- 7. Practice ----------
+// Build one question card (radio, checkbox or short text answer).
 function buildPracticeQuestion(id, question, { ui }) {
   const card = element('article', 'practice-card');
   const title = element('h3', '', question.title);
@@ -614,6 +643,7 @@ function buildPracticeQuestion(id, question, { ui }) {
   return { id, question, card, title, controls, shown: null, retried: false };
 }
 
+// Returns empty / invalid / incorrect / partial / correct.
 function gradePracticeAnswer(question, answers) {
   if (!answers.length) return 'empty';
   if (question.type === 'text' && !/^[א-ת]+$/u.test(answers[0])) return 'invalid';
@@ -622,6 +652,7 @@ function gradePracticeAnswer(question, answers) {
   return answers.length === question.answer.length ? 'correct' : 'partial';
 }
 
+// Score 0-100 for the whole practice.
 function calculatePracticeScore(results) {
   // Each question is equally weighted. A partial selection earns proportional credit.
   const points = results.reduce((total, { state, answers, answerCount }) => {
@@ -632,6 +663,7 @@ function calculatePracticeScore(results) {
   return Math.round(points * 100 / results.length);
 }
 
+// The practice carousel: one question at a time, check, one retry, then the summary.
 function setupPractice(content) {
   const { practice } = content;
   const carousel = find('#practice-carousel');
@@ -655,6 +687,7 @@ function setupPractice(content) {
     .sort((a, b) => b.length - a.length)[0];
   feedback.querySelector('.feedback-sizer').textContent = keepLastWords(`${practice.states.incorrect} · ${longest}`);
 
+  // Show the feedback line under the question (correct / partial / incorrect).
   function renderFeedback(item) {
     feedback.classList.toggle('is-empty', !item.shown);
     feedback.dataset.state = item.shown?.state || '';
@@ -672,6 +705,7 @@ function setupPractice(content) {
     .map(input => input.value.trim())
     .filter(Boolean);
 
+  // Put saved answers back into the form controls.
   function writeAnswers({ controls }, answers) {
     controls.forEach(input => {
       if (input.type === 'text') input.value = answers[0] || '';
@@ -693,6 +727,7 @@ function setupPractice(content) {
     lockAnswer(item);
   }
 
+  // Previous / check / next buttons for the current question.
   function updateControls() {
     previous.disabled = current === 0;
     const checked = results.has(items[current].id);
@@ -875,6 +910,8 @@ function setupPractice(content) {
   return () => (completed ? score : null);
 }
 
+// ---------- 8. Feedback form ----------
+// Validates the form; on send, reports the answers to the LMS (not graded).
 function setupFeedback({ feedback, ui }) {
   const form = find('#feedback-form');
   const result = find('#feedback-result');
@@ -997,6 +1034,7 @@ function sectionLanding(hash) {
   const needed = box.getBoundingClientRect().bottom - target.getBoundingClientRect().top;
   return needed <= innerHeight - find('.site-header').offsetHeight ? target : box;
 }
+// Close the mobile menu (offcanvas) after a link is chosen.
 function closeMenu() {
   bootstrap.Offcanvas.getOrCreateInstance(navigation).hide();
 }
@@ -1017,6 +1055,7 @@ navigation.addEventListener('hidden.bs.offcanvas', () => menuToggle.setAttribute
 // Track the section at the reading line, and reflect it in the navigation.
 let scrollUpdatePending = false;
 let currentSection;
+// Highlight the menu link of the section on screen, and shade the header after scrolling.
 function updateActiveNavigation() {
   scrollUpdatePending = false;
   if (find('#main-content').hidden) return;
@@ -1041,6 +1080,7 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 window.addEventListener('resize', updateActiveNavigation);
 
+// Fade sections in as they scroll into view.
 function setupScrollReveal() {
   if (!('IntersectionObserver' in window)) return;
 
@@ -1096,6 +1136,8 @@ function setupScrollReveal() {
   });
 }
 
+// ---------- Start ----------
+// Load the texts: data/content.json, or data/content.local.js when opened from a file.
 async function loadContent() {
   // Browsers block fetch() from file:// pages. Use the generated local copy.
   if (location.protocol === 'file:') {
@@ -1114,6 +1156,7 @@ async function loadContent() {
   return response.json();
 }
 
+// Fill the texts, set up every section, restore saved progress and start autosave.
 async function initialize() {
   const content = await loadContent();
   document.querySelectorAll('[data-copy]').forEach(node => {

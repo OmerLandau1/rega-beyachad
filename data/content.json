@@ -18,11 +18,9 @@
     }
   },
   "recommendations": {
-    "stopNote": "כל ההצעות קצרות, ואפשר לעצור בכל רגע, גם באמצע, אם קוראים לתור.",
     "firstStepLabel": "משפט לפתוח בו",
     "groups": {
       "together": {
-        "heading": "שלוש פעילויות קצרות לעשות ביחד",
         "items": [
           "proverb",
           "photo",
@@ -31,7 +29,6 @@
         ]
       },
       "quiet": {
-        "heading": "שלוש דרכים לשמור על שקט נעים",
         "items": [
           "presence",
           "comfort",
@@ -43,69 +40,53 @@
       "notice": {
         "title": "שלושה דברים מסביב",
         "duration": "בערך ⁦1-2⁩ דקות",
-        "mode": "משותפת ושקטה, בישיבה",
         "description": "אם זה מתאים לשני הצדדים, בוחרים בשקט שלושה פרטים נעימים שאפשר לראות מסביב, בלי לקום ובלי להפריע לאחרים.",
         "first_step": "״רוצה שנמצא יחד שלושה דברים בצבע ירוק?״",
-        "image": "activity-plant",
         "stop": "עוצרים אחרי פרט אחד או יותר, או כשקוראים לתור."
       },
       "word": {
         "title": "מילים שעולות לראש",
         "duration": "בערך ⁦2-4⁩ דקות",
-        "mode": "משותפת, בישיבה",
         "description": "בוחרים נושא נעים, כמו מאכלים אהובים או מקומות בארץ, ומנסים להעלות יחד כמה מילים שקשורות אליו. אין ציון ואין תחרות.",
         "first_step": "״רוצה שנחשוב יחד על מילים של קיץ?״",
-        "image": "activity-puzzle",
         "stop": "אפשר לעצור בין מילה למילה, גם לפני שממצים את הנושא."
       },
       "photo": {
         "title": "סיפור בתמונה",
         "duration": "⁦3-5⁩ דקות",
-        "mode": "ביחד",
         "description": "בוחרים יחד כרטיסיית תמונה מהחדר, ומספרים מה היא מזכירה.",
         "first_step": "״איזו תמונה מוצאת חן בעיניך? מה היא מזכירה לך?״",
-        "image": "activity-photos",
         "stop": "אם התמונה מעוררת עצב, מחליפים אותה. קוראים לתור? מחזירים את הכרטיס."
       },
       "presence": {
         "title": "פשוט להיות לצד",
         "duration": "משך גמיש",
-        "mode": "שקטה, בלי מילים",
         "description": "יושבים יחד בנחת, בלי לחפש נושא לשיחה. נוכחות שקטה היא כבר תמיכה.",
         "first_step": "״אני כאן לידך, אפשר פשוט לשבת.״",
-        "image": "case-chairs",
         "stop": "אם מתחשק לדבר או כשקוראים לתור, מפסיקים את ההמתנה השקטה."
       },
       "comfort": {
         "title": "לבדוק שנוח",
         "duration": "כדקה",
-        "mode": "שקטה, בישיבה",
         "description": "בודקים בשקט אם חסר משהו קטן, כמו מים, שמיכה או כרית, ומשאירים את השאר לשקט.",
         "first_step": "״נוח לך ככה? להביא לך משהו?״",
-        "image": "summary-blanket",
         "stop": "אם הכול נוח, נותנים לנוח בשקט."
       },
       "solo": {
         "title": "רגע שקט לעצמי",
         "duration": "משך גמיש",
-        "mode": "אישית ושקטה, בזמן ההמתנה",
         "description": "אפשר לעיין בכרטיסייה או בתוכן קצר, ולהקשיב לקריאה לתור.",
         "first_step": "״אני כאן לידך. אם צריך משהו, אפשר לומר לי.״",
-        "image": "activity-book",
         "stop": "מפסיקים כשקוראים לתור, או כשמישהו מבקש תשומת לב."
       },
       "proverb": {
         "title": "פתגמים להשלמה",
         "duration": "⁦3-5⁩ דקות",
-        "mode": "ביחד",
         "description": "מתחילים פתגם מוכר, ומשלימים אותו יחד. אחר כך מתחלפים.",
         "first_step": "״נשחק בפתגמים? אני אתחיל: אין דבר העומד…״",
         "stop": "נתקעים? משלימים בחיוך וממשיכים. קוראים לתור? עוצרים באמצע."
       }
     },
-    "stepLabel": "שלב",
-    "flipHint": "להסבר ולמשפט פתיחה",
-    "flipBack": "חזרה",
     "stopLabel": "מתי עוצרים"
   },
   "practice": {
@@ -126,8 +107,7 @@
         ],
         "correct": "בחירה מתאימה! הפעילות משותפת, שקטה, מתבצעת בישיבה וניתן לעצור אותה בכל רגע.",
         "incorrect": "כדאי להתאים את ההצעה גם לבקשה להישאר בישיבה וגם לאזור ההמתנה המשותף.",
-        "image": "case-chairs",
-        "illustration": "assets/illustrations/practice/shared-album.png"
+        "illustration": "assets/illustrations/practice/shared-album.webp"
       },
       "quiet_case": {
         "title": "מקרה 2: מעדיף לנוח בשקט",
@@ -143,8 +123,7 @@
         ],
         "correct": "נכון! מכבדים את ההעדפה שלו, ואפשר לבחור עיסוק אישי ושקט.",
         "incorrect": "הבקשה שלו לשקט קודמת לרצון בפעילות משותפת.",
-        "image": "people-quiet-waiting",
-        "illustration": "assets/illustrations/practice/quiet-seat.png"
+        "illustration": "assets/illustrations/practice/quiet-seat.webp"
       },
       "interruption_case": {
         "title": "מקרה 3: קוראים לתור",
@@ -160,8 +139,7 @@
         ],
         "correct": "בדיוק! הפעילות גמישה ולא חייבים להשלים אותה. הקריאה לתור קודמת לה.",
         "incorrect": "אין צורך לסיים את הפעילות. כשמגיע התור, עוצרים מיד.",
-        "image": "case-corridor",
-        "illustration": "assets/illustrations/practice/appointment-door.png"
+        "illustration": "assets/illustrations/practice/appointment-door.webp"
       },
       "uncertain_case": {
         "title": "מקרה 4: עדיין לא ברור מה מתאים",
@@ -177,8 +155,7 @@
         ],
         "correct": "שאלה קצרה נותנת למטופלת לבחור מה מתאים לה עכשיו.",
         "incorrect": "כשלא יודעים מה היא מעדיפה, שואלים לפני שמתחילים ומציעים גם מנוחה.",
-        "image": "case-conversation",
-        "illustration": "assets/illustrations/practice/asking-first.png"
+        "illustration": "assets/illustrations/practice/asking-first.webp"
       },
       "short_wait_case": {
         "title": "מקרה 5: התור עשוי להגיע בעוד רגע",
@@ -198,8 +175,7 @@
         "correct": "שתי הפעילויות שקטות, מתאימות לישיבה ואפשר לעצור אותן מיד.",
         "partial": "סומן רק חלק מההצעות המתאימות. כדאי לחפש גם אפשרות שקטה נוספת שאפשר להפסיק מיד.",
         "incorrect": "כדאי לבחור רק פעילויות שאפשר לעשות בישיבה ובשקט ולעצור גם באמצע.",
-        "image": "hero-waiting-room",
-        "illustration": "assets/illustrations/practice/short-game.png"
+        "illustration": "assets/illustrations/practice/short-game.webp"
       },
       "quiet_reply_case": {
         "title": "מקרה 6: משלימים משפט",
@@ -213,13 +189,11 @@
         ],
         "correct": "״בסדר, אפשר לנוח בשקט״ מכבד את הבחירה שלה ומאפשר לעצור.",
         "incorrect": "המילה המתאימה היא ״שקט״. כך נותנים מקום לבקשה שלה לנוח.",
-        "image": "activity-conversation",
-        "illustration": "assets/illustrations/practice/rest.png"
+        "illustration": "assets/illustrations/practice/rest.webp"
       },
       "accessibility_case": {
         "title": "מקרה 7: קשה לו לראות",
         "story": "המטופל מספר שקשה לו לראות והוא לחוץ לקראת התור. אחרי הקשבה, הוא אומר שירצה לעשות משהו יחד. מה אפשר להציע?",
-        "image": "case-accessibility",
         "options": {
           "conversation": "להציע שיחה על תחביב שמעניין אותו, אם זה נוח לו",
           "images": "לבקש ממנו לזהות פרטים קטנים בתמונה",
@@ -231,14 +205,13 @@
         ],
         "correct": "שיחה על נושא שמעניין אותו יכולה להתאים גם כשקשה לראות. ממשיכים בקצב שנוח לו.",
         "incorrect": "כדאי להציע משהו שמתאים גם כשקשה לראות, למשל שיחה על תחביב או זיכרון נעים.",
-        "illustration": "assets/illustrations/practice/accessible-activity.png"
+        "illustration": "assets/illustrations/practice/accessible-activity.webp"
       },
       "phone_case": {
         "title": "מקרה 8: משתמשים בטלפון בחדר עמוס",
         "story": "חדר ההמתנה עמוס. רוצים להציע למטופלת פעילות קצרה בטלפון. על מה כדאי להקפיד?",
         "type": "multiple",
         "prompt": "יש לסמן את כל האפשרויות המתאימות.",
-        "image": "case-phone",
         "options": {
           "ask": "לבדוק אם היא מעוניינת להשתמש בטלפון",
           "quiet": "להציע פעילות פשוטה בלי קול ולשמור על פרטיותה",
@@ -252,7 +225,7 @@
         "correct": "מוודאים שהפעילות רצויה, מתחשבים בסובבים ושומרים על הפרטיות.",
         "partial": "נבחרה אפשרות מתאימה אחת. כדאי לחשוב גם על מה שהיא רוצה וגם על שקט ופרטיות.",
         "incorrect": "בחדר משותף חשוב לוודא שהפעילות רצויה, לשמור על שקט ולהימנע משיתוף תמונות בלי רשות.",
-        "illustration": "assets/illustrations/practice/shared-phone.jpg"
+        "illustration": "assets/illustrations/practice/shared-phone.webp"
       }
     },
     "empty": "יש לענות על השאלה לפני הבדיקה.",
@@ -276,8 +249,6 @@
     "finishProgress": "נפתרו {current} מתוך {total} שאלות."
   },
   "site": {
-    "name": "רגע ביחד",
-    "slogan": "כמה דקות של חיבור בזמן ההמתנה",
     "navigation": {
       "home": "פתיחה",
       "match": "התאמה אישית",
@@ -288,7 +259,6 @@
     }
   },
   "ui": {
-    "choose": "יש לבחור תשובה",
     "practiceQuestion": "מה מתאים לעשות?",
     "openFeedback": "פתיחת משוב",
     "required": "חובה"
@@ -339,7 +309,7 @@
       }
     },
     "prompt": "נשמח לשמוע איך הייתה ההדרכה.",
-    "storage": "המשוב נשמר בדפדפן הזה בלבד.",
+    "storage": "המשוב לא משפיע על הציון.",
     "saveError": "המשוב לא נשמר. אפשר לנסות שוב."
   },
   "faq": {
@@ -441,7 +411,7 @@
         "body": "שאלה אחת קצרה, עם שתי אפשרויות ברורות.",
         "quote": "״נעשה משהו קטן ביחד, או שעדיף לך לנוח?״",
         "image": {
-          "src": "assets/illustrations/asking-scenes/scene-01.png",
+          "src": "assets/illustrations/asking-scenes/scene-01.webp",
           "width": 1672,
           "height": 941
         }
@@ -451,7 +421,7 @@
         "body": "נותנים זמן לענות, בלי לשכנע ובלי למהר.",
         "quote": "״אין לחץ, יש זמן.״",
         "image": {
-          "src": "assets/illustrations/asking-scenes/scene-04.png",
+          "src": "assets/illustrations/asking-scenes/scene-04.webp",
           "width": 1662,
           "height": 946
         }
@@ -461,7 +431,7 @@
         "body": "גם ״לא עכשיו״ היא תשובה טובה. מכבדים אותה.",
         "quote": "״בסדר גמור, איך שנוח לך.״",
         "image": {
-          "src": "assets/illustrations/asking-scenes/scene-05.png",
+          "src": "assets/illustrations/asking-scenes/scene-05.webp",
           "width": 1672,
           "height": 941
         }
@@ -471,7 +441,7 @@
         "body": "התשובה היא ביחד? בוחרים פעילות משותפת. עדיף שקט? נותנים לנוח.",
         "quote": "״אז נתחיל, ואפשר לעצור בכל רגע.״",
         "image": {
-          "src": "assets/illustrations/asking-scenes/scene-02.png",
+          "src": "assets/illustrations/asking-scenes/scene-02.webp",
           "width": 1672,
           "height": 941
         }

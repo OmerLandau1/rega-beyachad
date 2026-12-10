@@ -1,9 +1,10 @@
-// LMS connection (SCORM 1.2) through the pipwerks wrapper.
-// Milestone 1: open the connection, greet the learner by first name, and explain when answers will not be saved.
-// Milestone 2: report the practice answers as cmi.interactions when the learner finishes the practice.
-// Milestone 3: report the score and status, show whether they were saved, and end the session on exit.
-// Client request: keep the saved progress (js/progress.js) in the LMS, so it follows the learner to
-// another device, and always leave with exit=suspend, so reopening continues the same attempt.
+// LMS connection (SCORM 1.2) through the pipwerks wrapper (SCORM_API_wrapper.js).
+// - Opens the connection and greets the learner by first name.
+// - Saves progress in the LMS (cmi.suspend_data, cmi.core.lesson_location) for js/progress.js.
+// - Reports the practice answers (cmi.interactions), score and status when the practice is finished.
+// - Reports the feedback answers as interactions with result "neutral" (not graded).
+// - In preview (browse) and review modes nothing is written.
+// - Always leaves with exit = "suspend", so reopening continues the same attempt.
 // Every call is guarded, so the site keeps working when it is opened outside an LMS.
 (function () {
   const scorm = window.pipwerks && window.pipwerks.SCORM;
@@ -271,6 +272,7 @@
   const COMMIT_DELAY = 3000;
   let commitTimer;
 
+  // Progress record for js/progress.js (read and write).
   function readProgress() {
     return readLmsValue('cmi.suspend_data');
   }
